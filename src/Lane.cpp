@@ -52,11 +52,18 @@ TensorRTSegmentor::TensorRTSegmentor(const std::string &engine_path)
     input_size_bytes_ = 1 * 3 * INPUT_H * INPUT_W * sizeof(float);
     output_size_bytes_ = 1 * NUM_CLASSES * INPUT_H * INPUT_W * sizeof(float);
 
-    CHECK(cudaHostAlloc((void **)&host_input, input_size_bytes_, cudaHostAllocMapped));
-    CHECK(cudaHostAlloc((void **)&host_output, output_size_bytes_, cudaHostAllocMapped));
+    CHECK(cudaHostAlloc((void **)&host_input, input_size_bytes_, cudaHostAllocDefault));
+    CHECK(cudaHostAlloc((void **)&host_output, output_size_bytes_, cudaHostAllocDefault));
 
-    CHECK(cudaHostGetDevicePointer(&buffers_[input_index_], host_input, 0));
-    CHECK(cudaHostGetDevicePointer(&buffers_[output_index_], host_output, 0));
+    CHECK(cudaMalloc(&buffers_[input_index_], input_size_bytes_));
+    CHECK(cudaMalloc(&buffers_[output_index_], output_size_bytes_));
+    std::cout << "Input dtype: "
+          << static_cast<int>(engine_->getBindingDataType(input_index_))
+          << std::endl;
+
+    std::cout << "Output dtype: "
+          << static_cast<int>(engine_->getBindingDataType(output_index_))
+          << std::endl;
 }
 
 TensorRTSegmentor::~TensorRTSegmentor()
@@ -74,6 +81,18 @@ TensorRTSegmentor::~TensorRTSegmentor()
     }
     if (lane_stream) 
         cudaStreamDestroy(lane_stream);
+
+    if (buffers_[input_index_])
+    {
+        CHECK(cudaFree(buffers_[input_index_]));
+        buffers_[input_index_] = nullptr;
+    }
+
+    if (buffers_[output_index_])
+    {
+        CHECK(cudaFree(buffers_[output_index_]));
+        buffers_[output_index_] = nullptr;
+    }
 }
 
 void TensorRTSegmentor::Preprocess(const cv::Mat& image)
@@ -184,20 +203,28 @@ cv::Mat TensorRTSegmentor::Infer(const cv::Mat& input_image)
     // --- 2. Đo thời gian Chạy mô hình (Inference) ---
     auto start_infer = std::chrono::high_resolution_clock::now();
 
-    const bool success = context_->enqueueV2(
-        buffers_,
-        lane_stream,
-        nullptr
-    );
+    CHECK(cudaMemcpyAsync(
+        buffers_[input_index_],
+        host_input,
+        input_size_bytes_,
+        cudaMemcpyHostToDevice,
+        lane_stream
+    ));
 
-    if (!success)
+    bool ok = context_->enqueueV2(buffers_, lane_stream, nullptr);
+    if (!ok)
     {
-        throw std::runtime_error(
-            "TensorRT enqueueV2 failed"
-        );
+        throw std::runtime_error("TensorRT enqueueV2 failed");
     }
 
-    // Đợi GPU chạy xong hết các task trong stream thì mới tính là kết thúc inference
+    CHECK(cudaMemcpyAsync(
+        host_output,
+        buffers_[output_index_],
+        output_size_bytes_,
+        cudaMemcpyDeviceToHost,
+        lane_stream
+    ));
+
     CHECK(cudaStreamSynchronize(lane_stream));
     
     auto end_infer = std::chrono::high_resolution_clock::now();

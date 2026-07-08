@@ -23,7 +23,7 @@ private:
 
     const int INPUT_W = 640;
     const int INPUT_H = 384;
-    const int NUM_CLASSES = 1;
+    const int NUM_CLASSES = 2;
 
     void *buffers_[2];
     int input_index_;

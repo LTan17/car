@@ -86,26 +86,26 @@ void CamThread(Camera &_cam)
   cv::Mat local_image;
   int image_count = 1; 
 
-  fs::path parent_dir = fs::current_path().parent_path();
-  fs::path target_dir = parent_dir / "data";
+  // fs::path parent_dir = fs::current_path().parent_path();
+  // fs::path target_dir = parent_dir / "data";
 
-  if (!fs::exists(target_dir)) {
-      fs::create_directories(target_dir);
-  }
+  // if (!fs::exists(target_dir)) {
+  //     fs::create_directories(target_dir);
+  // }
 
   while (start_flag)
   {
     _cam.GetFrame(local_image);
     if (!local_image.empty())
     {
-      std::stringstream ss;
-      ss << std::setfill('0') << std::setw(4) << image_count++;
+      // std::stringstream ss;
+      // ss << std::setfill('0') << std::setw(4) << image_count++;
       
-      fs::path file_path = target_dir / (ss.str() + ".jpg");
+      // fs::path file_path = target_dir / (ss.str() + ".jpg");
 
-      cv::imwrite(file_path.string(), local_image);
+      // cv::imwrite(file_path.string(), local_image);
 
-      std::lock_guard<std::mutex> lock(mtx_cam);
+      // std::lock_guard<std::mutex> lock(mtx_cam);
       image = local_image;
     }
     else {
