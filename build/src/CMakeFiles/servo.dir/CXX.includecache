@@ -1,0 +1,28 @@
+#IncludeRegexLine: ^[ 	]*[#%][ 	]*(include|import)[ 	]*[<"]([^">]+)([">])
+
+#IncludeRegexScan: ^.*$
+
+#IncludeRegexComplain: ^$
+
+#IncludeRegexTransform: 
+
+../src/../include/Servo.h
+linux/i2c-dev.h
+-
+cstdint
+-
+sys/ioctl.h
+-
+fcntl.h
+-
+unistd.h
+-
+iostream
+-
+i2c/smbus.h
+-
+
+/home/car4/Desktop/CAR3/src/Servo.cpp
+Servo.h
+/home/car4/Desktop/CAR3/src/Servo.h
+

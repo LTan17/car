@@ -1,0 +1,2 @@
+/usr/bin/ar qc liblane.a  CMakeFiles/lane.dir/Lane.cpp.o
+/usr/bin/ranlib liblane.a

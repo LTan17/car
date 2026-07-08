@@ -1,0 +1,6 @@
+data/
+build/
+*.o
+*.so
+*.a
+*.out
