@@ -25,7 +25,7 @@ std::mutex mtx_cam;
 std::mutex mtx_display;
 
 std::atomic<bool> start_flag(true);
-std::atomic<bool> stop_flat(false);
+std::atomic<bool> stop_flag(false);
 
 std::atomic<float> global_speed(0);
 std::atomic<int8_t> global_angle(0);
@@ -52,7 +52,7 @@ void MotorThread(Motor &_motor)
   float local_speed;
   while (start_flag)
   {
-    if (stop_flat)
+    if (stop_flag)
     {
       _motor.SetSpeedCms(0);
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
@@ -134,7 +134,8 @@ void SegmentThread(TensorRTSegmentor &segmentor)
     }
     if (!local_image.empty())
     {
-      cv::Mat mask = segmentor.Infer(local_image);
+      cv::Mat DUM = cv::imread("/home/car4/Desktop/CAR3/data/0001.jpg");
+      cv::Mat mask = segmentor.Infer(DUM);
       {
         std::lock_guard<std::mutex> lock(mtx_gray);
         gray = mask;
@@ -143,85 +144,162 @@ void SegmentThread(TensorRTSegmentor &segmentor)
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
   }
 }
-
-void SignThread(SignDetector &detector)
+void SignThread(SignDetector& detector)
 {
-  cv::Mat local_image;
-  int frame_id = 0;
-  const int SIGN_INTERVAL = 2;
-  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    cv::Mat local_image;
 
-  while (start_flag)
-  {
-    if (!image.empty())
+    int frame_id = 0;
+    constexpr int SIGN_INTERVAL = 2;
+
+    std::this_thread::sleep_for(
+        std::chrono::milliseconds(50)
+    );
+
+    while (start_flag)
     {
-      {
-        std::lock_guard<std::mutex> lock(mtx_cam);
-        local_image = image.clone();
-      }
-      if (frame_id % SIGN_INTERVAL == 0)
-      {
-        vector<Detection> results = detector.detect(local_image);
-        int best_sign_id = -1;
-        float max_confidence = 0.5;
-        cv::Rect best_box;
-        for (const auto &det : results)
         {
-          if (det.conf > max_confidence)
-          {
-            max_confidence = det.conf;
-            best_sign_id = det.class_id;
-            best_box = det.bbox;
-          }
-        }
-        if (best_sign_id != -1)
-        {
-          int x = best_box.x;
-          int y = best_box.y;
-          int w = best_box.width;
-          int h = best_box.height;
-          int S = w * h;
-          int center_x = x + int(w / 2);
-          int center_y = y + int(h / 2);
-          {
-            std::lock_guard<std::mutex> lock(mtx_sign);
-            sign = best_sign_id;
-            std::cout << "--> PHAT HIEN BIEN: " << (int)sign << " --- " << max_confidence << std::endl;
-            std::cout << "center_x = " << center_x << " -- center_y = " << center_y << " -- y = " << y << " -- S = " << S << std::endl;
-          }
-          if (best_sign_id == 7)
-          {
-            if (max_confidence > 0.7)
+            std::lock_guard<std::mutex> lock(mtx_cam);
+
+            if (image.empty())
             {
-              stop_flat = false;
-              std::cout << "====== XE BAT DAU CHAY ========\n";
+                local_image.release();
             }
-          }
-          else if (best_sign_id == 8)
-          {
-            if (max_confidence > 0.7)
+            else
             {
-              stop_flat = true;
-              std::cout << "====== XE DUNG LAI ========\n";
+                local_image = image.clone();
             }
-          }
-          else if (center_x > 160 && center_y < 60 && y < 20 && S > 200)
-          {
-            std::lock_guard<std::mutex> lock(mtx_sign);
-            is_sign_mode = true;
-            std::cout << "+++++++++++BAT TRANG THAI CHAY THEO BIEN: \n";
-          }
-          frame_id = -1;
         }
+
+        if (local_image.empty())
         {
-          std::lock_guard<std::mutex> lock(mtx_display);
-          display_raw = local_image;
+            std::this_thread::sleep_for(
+                std::chrono::milliseconds(10)
+            );
+            continue;
         }
-      }
-      frame_id++;
+
+        if (frame_id % SIGN_INTERVAL == 0)
+        {
+            std::vector<Detection> results =
+                detector.detect(local_image);
+
+            int best_sign_id = -1;
+            float max_confidence = 0.50f;
+            cv::Rect best_box;
+
+            for (const Detection& det : results)
+            {
+                if (det.conf > max_confidence)
+                {
+                    max_confidence = det.conf;
+                    best_sign_id = det.class_id;
+                    best_box = det.bbox;
+                }
+            }
+
+            if (best_sign_id != -1)
+            {
+                const int x = best_box.x;
+                const int y = best_box.y;
+                const int w = best_box.width;
+                const int h = best_box.height;
+
+                const int area = w * h;
+                const int center_x = x + w / 2;
+                const int center_y = y + h / 2;
+
+                {
+                    std::lock_guard<std::mutex> lock(mtx_sign);
+
+                    sign = best_sign_id;
+
+                    std::cout
+                        << "--> PHAT HIEN BIEN: "
+                        << sign
+                        << " --- "
+                        << max_confidence
+                        << '\n';
+
+                    std::cout
+                        << "center_x = " << center_x
+                        << " -- center_y = " << center_y
+                        << " -- y = " << y
+                        << " -- S = " << area
+                        << '\n';
+                }
+
+                // ============================
+                // XỬ LÝ ĐÈN GIAO THÔNG
+                // ============================
+
+                if (best_sign_id == 6) 
+                {
+                    if (max_confidence > 0.70f)
+                    {
+                        stop_flag = false;
+
+                        std::cout
+                            << "====== DEN XANH: XE BAT DAU CHAY ======\n";
+                    }
+                }
+                else if (best_sign_id == 7) 
+                {
+                    if (max_confidence > 0.70f)
+                    {
+                        stop_flag = true;
+
+                        std::cout
+                            << "====== DEN DO: XE DUNG LAI ======\n";
+                    }
+                }
+                else if (best_sign_id == 8)
+                {
+                    if (max_confidence > 0.70f)
+                    {
+                        stop_flag = true;
+
+                        std::cout
+                            << "====== DEN VANG: XE DUNG/CHAM LAI ======\n";
+                    }
+                }
+
+                // ============================
+                // KÍCH HOẠT CHẾ ĐỘ THEO BIỂN
+                // ============================
+
+                else if (
+                    center_x > 160 &&
+                    center_y < 60 &&
+                    y < 20 &&
+                    area > 200
+                )
+                {
+                    std::lock_guard<std::mutex> lock(mtx_sign);
+
+                    is_sign_mode = true;
+
+                    std::cout
+                        << "+++++++++++ BAT TRANG THAI CHAY THEO BIEN\n";
+                }
+            }
+
+            {
+                std::lock_guard<std::mutex> lock(mtx_display);
+                display_raw = local_image.clone();
+            }
+        }
+
+        ++frame_id;
+
+        if (frame_id >= 1000000)
+        {
+            frame_id = 0;
+        }
+
+        std::this_thread::sleep_for(
+            std::chrono::milliseconds(50)
+        );
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
-  }
 }
 
 void DisplayAndInputThread(Motor &_motor)
@@ -242,6 +320,7 @@ void DisplayAndInputThread(Motor &_motor)
 
     if (!raw_show.empty())
       cv::imshow("Raw Camera", raw_show);
+
     if (!mask_show.empty())
       cv::imshow("Segmentation Mask", mask_show);
 
@@ -398,8 +477,8 @@ int main()
   _servo.SetPWMFreq(50);
 
   std::cout << "Loading lane..." << std::endl;
-  TensorRTSegmentor lane_detector("../model/lane_v1.1_fp16.engine");
-  SignDetector sign_detector("../model/sign0.engine");
+  TensorRTSegmentor lane_detector("../model/twin_v1.1.engine");
+  SignDetector sign_detector("../model/sign-yolov5n_v1.1.engine");
   std::cout<<"Load finished!\n";
   Camera _cam;
   _cam.Init();

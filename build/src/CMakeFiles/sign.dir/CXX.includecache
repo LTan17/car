@@ -15,6 +15,8 @@ opencv2/opencv.hpp
 -
 NvInfer.h
 -
+cuda_runtime_api.h
+-
 
 ../src/../include/TRTShared.h
 NvInfer.h
@@ -29,14 +31,26 @@ mutex
 /home/car4/Desktop/CAR3/src/Sign.cpp
 Sign.h
 /home/car4/Desktop/CAR3/src/Sign.h
-iostream
+TRTShared.h
+/home/car4/Desktop/CAR3/src/TRTShared.h
+chrono
+-
+iomanip
+-
+algorithm
+-
+cstdlib
 -
 fstream
 -
+iostream
+-
+numeric
+-
+stdexcept
+-
 cuda_runtime_api.h
 -
-TRTShared.h
-/home/car4/Desktop/CAR3/src/TRTShared.h
 
 /usr/include/opencv4/opencv2/calib3d.hpp
 opencv2/core.hpp

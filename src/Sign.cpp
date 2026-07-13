@@ -1,158 +1,696 @@
 #include "Sign.h"
-#include <iostream>
-#include <fstream>
-#include <cuda_runtime_api.h>
 #include "TRTShared.h"
 
-#define CHECK(status)                                          \
-    do                                                         \
-    {                                                          \
-        auto ret = (status);                                   \
-        if (ret != 0)                                          \
-        {                                                      \
-            std::cerr << "Cuda failure: " << ret << std::endl; \
-            abort();                                           \
-        }                                                      \
+#include <chrono>
+#include <iomanip>
+#include <algorithm>
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <numeric>
+#include <stdexcept>
+#include <cuda_runtime_api.h>
+
+
+#define CHECK_CUDA(status)                                       \
+    do                                                           \
+    {                                                            \
+        const cudaError_t ret = (status);                         \
+        if (ret != cudaSuccess)                                   \
+        {                                                        \
+            std::cerr                                             \
+                << "CUDA failure: "                               \
+                << cudaGetErrorString(ret)                         \
+                << " (" << static_cast<int>(ret) << ")"           \
+                << std::endl;                                     \
+            std::abort();                                         \
+        }                                                        \
     } while (0)
 
-SignDetector::SignDetector(const std::string &engine_path)
+namespace
 {
-  std::ifstream file(engine_path, std::ios::binary);
-  if (!file.good())
-  {
-    std::cerr << "Không tìm thấy file engine!" << std::endl;
-    exit(1);
-  }
-  file.seekg(0, std::ios::end);
-  size_t size = file.tellg();
-  file.seekg(0, std::ios::beg);
-  char *engine_data = new char[size];
-  file.read(engine_data, size);
-  file.close();
+size_t getVolume(const nvinfer1::Dims& dims)
+{
+    size_t volume = 1;
 
-  runtime = TRTShared::getRuntime();
-  engine = runtime->deserializeCudaEngine(engine_data, size);
-  context = engine->createExecutionContext();
+    for (int i = 0; i < dims.nbDims; ++i)
+    {
+        if (dims.d[i] <= 0)
+        {
+            throw std::runtime_error(
+                "Engine chứa dimension động hoặc không hợp lệ."
+            );
+        }
 
-  cudaStreamCreateWithFlags(&sign_stream, cudaStreamNonBlocking);
+        volume *= static_cast<size_t>(dims.d[i]);
+    }
 
-  delete[] engine_data;
+    return volume;
+}
 
-  CHECK(cudaHostAlloc((void **)&host_input, INPUT_SIZE, cudaHostAllocMapped));
-  CHECK(cudaHostAlloc((void **)&host_output, OUTPUT_SIZE, cudaHostAllocMapped));
+void printDims(const char* name, const nvinfer1::Dims& dims)
+{
+    std::cout << name << ": [";
 
-  CHECK(cudaHostGetDevicePointer(&device_buffers[0], host_input, 0));
-  CHECK(cudaHostGetDevicePointer(&device_buffers[1], host_output, 0));
+    for (int i = 0; i < dims.nbDims; ++i)
+    {
+        std::cout << dims.d[i];
 
-  resized_img.create(INPUT_H, INPUT_W, CV_8UC3);
-  float_img.create(INPUT_H, INPUT_W, CV_32FC3);
+        if (i + 1 < dims.nbDims)
+        {
+            std::cout << ", ";
+        }
+    }
+
+    std::cout << "]" << std::endl;
+}
+} // namespace
+
+SignDetector::SignDetector(const std::string& engine_path)
+{
+    std::ifstream file(engine_path, std::ios::binary);
+
+    if (!file.good())
+    {
+        throw std::runtime_error(
+            "Không tìm thấy TensorRT engine: " + engine_path
+        );
+    }
+
+    file.seekg(0, std::ios::end);
+    const std::streamsize engine_size = file.tellg();
+    file.seekg(0, std::ios::beg);
+
+    if (engine_size <= 0)
+    {
+        throw std::runtime_error("File engine rỗng hoặc không hợp lệ.");
+    }
+
+    std::vector<char> engine_data(
+        static_cast<size_t>(engine_size)
+    );
+
+    if (!file.read(engine_data.data(), engine_size))
+    {
+        throw std::runtime_error("Không đọc được file engine.");
+    }
+
+    file.close();
+
+    runtime = TRTShared::getRuntime();
+
+    if (runtime == nullptr)
+    {
+        throw std::runtime_error(
+            "TRTShared::getRuntime() trả về nullptr."
+        );
+    }
+
+    engine = runtime->deserializeCudaEngine(
+        engine_data.data(),
+        engine_data.size()
+    );
+
+    if (engine == nullptr)
+    {
+        throw std::runtime_error(
+            "Không deserialize được TensorRT engine."
+        );
+    }
+
+    context = engine->createExecutionContext();
+
+    if (context == nullptr)
+    {
+        throw std::runtime_error(
+            "Không tạo được TensorRT execution context."
+        );
+    }
+
+    const int num_bindings = engine->getNbBindings();
+    device_buffers.resize(num_bindings, nullptr);
+
+    for (int i = 0; i < num_bindings; ++i)
+    {
+        const nvinfer1::Dims dims =
+            engine->getBindingDimensions(i);
+
+        if (engine->bindingIsInput(i))
+        {
+            input_binding_index = i;
+            printDims("Input binding", dims);
+
+            const size_t input_elements = getVolume(dims);
+
+            if (input_elements != INPUT_ELEMENTS)
+            {
+                throw std::runtime_error(
+                    "Input engine không phải 1x3x640x640."
+                );
+            }
+        }
+        else
+        {
+            output_binding_index = i;
+            printDims("Output binding", dims);
+
+            const size_t output_elements = getVolume(dims);
+
+            if (output_elements != OUTPUT_ELEMENTS)
+            {
+                std::cerr
+                    << "Output engine có "
+                    << output_elements
+                    << " phần tử, nhưng code mong đợi "
+                    << OUTPUT_ELEMENTS
+                    << " phần tử."
+                    << std::endl;
+
+                throw std::runtime_error(
+                    "Output shape engine không phải "
+                    "1x25200x14."
+                );
+            }
+        }
+    }
+
+    if (input_binding_index < 0 || output_binding_index < 0)
+    {
+        throw std::runtime_error(
+            "Không xác định được input/output binding."
+        );
+    }
+
+    CHECK_CUDA(
+        cudaStreamCreateWithFlags(
+            &sign_stream,
+            cudaStreamNonBlocking
+        )
+    );
+
+
+    CHECK_CUDA(
+        cudaHostAlloc(
+            reinterpret_cast<void**>(&host_input),
+            INPUT_SIZE,
+            cudaHostAllocMapped
+        )
+    );
+
+    CHECK_CUDA(
+        cudaHostAlloc(
+            reinterpret_cast<void**>(&host_output),
+            OUTPUT_SIZE,
+            cudaHostAllocMapped
+        )
+    );
+
+    CHECK_CUDA(
+        cudaHostGetDevicePointer(
+            &device_buffers[input_binding_index],
+            host_input,
+            0
+        )
+    );
+
+    CHECK_CUDA(
+        cudaHostGetDevicePointer(
+            &device_buffers[output_binding_index],
+            host_output,
+            0
+        )
+    );
+
+    resized_img.create(INPUT_H, INPUT_W, CV_8UC3);
+    rgb_img.create(INPUT_H, INPUT_W, CV_8UC3);
+    float_img.create(INPUT_H, INPUT_W, CV_32FC3);
+
+    std::cout
+        << "SignDetector khởi tạo thành công."
+        << std::endl;
 }
 
 SignDetector::~SignDetector()
 {
-  cudaFreeHost(host_input);
-  cudaFreeHost(host_output);
-
-  if (context)
-    context->destroy();
-  if (engine)
-    engine->destroy();
-  if (sign_stream)
-    cudaStreamDestroy(sign_stream);
-}
-
-std::vector<Detection> SignDetector::detect(cv::Mat &frame)
-{
-  cv::cvtColor(frame, frame, cv::COLOR_BGR2RGB);
-  cv::resize(frame, resized_img, cv::Size(INPUT_W, INPUT_H), 0, 0, cv::INTER_LINEAR);
-  resized_img.convertTo(float_img, CV_32FC3, 1.0f / 255.0f);
-
-  float *ptr = (float *)float_img.data;
-  int vol_ch = INPUT_W * INPUT_H;
-  for (int c = 0; c < 3; ++c)
-  {
-    for (int j = 0; j < vol_ch; ++j)
+    if (sign_stream != nullptr)
     {
-      host_input[c * vol_ch + j] = ptr[j * 3 + c];
+        cudaStreamSynchronize(sign_stream);
     }
-  }
 
-  context->enqueueV2(device_buffers, sign_stream, nullptr);
-  cudaStreamSynchronize(sign_stream);
+    if (host_input != nullptr)
+    {
+        cudaFreeHost(host_input);
+        host_input = nullptr;
+    }
 
-  return postprocessAndDraw(frame, host_output);
+    if (host_output != nullptr)
+    {
+        cudaFreeHost(host_output);
+        host_output = nullptr;
+    }
+
+    if (context != nullptr)
+    {
+        context->destroy();
+        context = nullptr;
+    }
+
+    if (engine != nullptr)
+    {
+        engine->destroy();
+        engine = nullptr;
+    }
+
+    if (sign_stream != nullptr)
+    {
+        cudaStreamDestroy(sign_stream);
+        sign_stream = nullptr;
+    }
+    runtime = nullptr;
 }
 
-std::vector<Detection> SignDetector::postprocessAndDraw(cv::Mat &frame, float *object_data)
+std::vector<Detection> SignDetector::detect(cv::Mat& frame)
 {
-    std::vector<Detection> final_results; 
+    using Clock = std::chrono::high_resolution_clock;
 
-    std::vector<cv::Rect> tmp_boxes;
-    std::vector<float> tmp_confidences;
-    std::vector<int> tmp_class_ids;
+    if (frame.empty())
+    {
+        return {};
+    }
 
-    float x_scale = (float)frame.cols / INPUT_W;
-    float y_scale = (float)frame.rows / INPUT_H;
+    const auto total_start = Clock::now();
+
+    // =====================================================
+    // 1. PREPROCESS
+    // =====================================================
+    const auto preprocess_start = Clock::now();
+
+    cv::resize(
+        frame,
+        resized_img,
+        cv::Size(INPUT_W, INPUT_H),
+        0.0,
+        0.0,
+        cv::INTER_LINEAR
+    );
+
+    cv::cvtColor(
+        resized_img,
+        rgb_img,
+        cv::COLOR_BGR2RGB
+    );
+
+    rgb_img.convertTo(
+        float_img,
+        CV_32FC3,
+        1.0f / 255.0f
+    );
+
+    const float* src =
+        reinterpret_cast<const float*>(float_img.data);
+
+    const int channel_volume = INPUT_W * INPUT_H;
+
+    for (int c = 0; c < INPUT_CHANNELS; ++c)
+    {
+        float* dst_channel =
+            host_input + c * channel_volume;
+
+        for (int i = 0; i < channel_volume; ++i)
+        {
+            dst_channel[i] =
+                src[i * INPUT_CHANNELS + c];
+        }
+    }
+
+    const auto preprocess_end = Clock::now();
+
+    // =====================================================
+    // 2. TENSORRT INFERENCE
+    // =====================================================
+    const auto inference_start = Clock::now();
+
+    const bool enqueue_ok = context->enqueueV2(
+        device_buffers.data(),
+        sign_stream,
+        nullptr
+    );
+
+    if (!enqueue_ok)
+    {
+        throw std::runtime_error(
+            "TensorRT enqueueV2 thất bại."
+        );
+    }
+
+    // Bắt buộc đồng bộ để đo đúng thời gian GPU hoàn thành
+    CHECK_CUDA(cudaStreamSynchronize(sign_stream));
+
+    const auto inference_end = Clock::now();
+
+    // =====================================================
+    // 3. POSTPROCESS + DRAW
+    // =====================================================
+    const auto postprocess_start = Clock::now();
+
+    std::vector<Detection> detections =
+        postprocessAndDraw(frame, host_output);
+
+    const auto postprocess_end = Clock::now();
+    const auto total_end = Clock::now();
+
+    // =====================================================
+    // 4. TÍNH THỜI GIAN
+    // =====================================================
+    const double preprocess_ms =
+        std::chrono::duration<double, std::milli>(
+            preprocess_end - preprocess_start
+        ).count();
+
+    const double inference_ms =
+        std::chrono::duration<double, std::milli>(
+            inference_end - inference_start
+        ).count();
+
+    const double postprocess_ms =
+        std::chrono::duration<double, std::milli>(
+            postprocess_end - postprocess_start
+        ).count();
+
+    const double total_ms =
+        std::chrono::duration<double, std::milli>(
+            total_end - total_start
+        ).count();
+
+    const double fps =
+        total_ms > 0.0 ? 1000.0 / total_ms : 0.0;
+
+    std::cout
+        << std::fixed
+        << std::setprecision(2)
+        << "[SignDetector] "
+        << "Preprocess: " << preprocess_ms << " ms | "
+        << "Inference: " << inference_ms << " ms | "
+        << "Postprocess: " << postprocess_ms << " ms | "
+        << "Total: " << total_ms << " ms | "
+        << "FPS: " << fps
+        << std::endl;
+
+    return detections;
+}
+
+std::vector<Detection> SignDetector::postprocessAndDraw(
+    cv::Mat& frame,
+    const float* object_data
+)
+{
+    std::vector<cv::Rect> candidate_boxes;
+    std::vector<float> candidate_confidences;
+    std::vector<int> candidate_class_ids;
+
+    candidate_boxes.reserve(256);
+    candidate_confidences.reserve(256);
+    candidate_class_ids.reserve(256);
+
+    /*
+     * Code hiện tại dùng resize trực tiếp 640x640, không letterbox.
+     * Vì vậy scale X và Y được tính riêng.
+     */
+    const float x_scale =
+        static_cast<float>(frame.cols) / INPUT_W;
+
+    const float y_scale =
+        static_cast<float>(frame.rows) / INPUT_H;
 
     for (int i = 0; i < NUM_BOXES; ++i)
     {
-        float max_score = 0.0f;
+        const float* prediction =
+            object_data + i * VALUES_PER_BOX;
+
+        const float objectness = prediction[4];
+
+        if (objectness < CONF_THRESHOLD)
+        {
+            continue;
+        }
+
         int best_class_id = -1;
+        float best_class_score = 0.0f;
 
         for (int c = 0; c < NUM_CLASSES; ++c)
         {
-            float score = object_data[(4 + c) * NUM_BOXES + i];
-            if (score > max_score)
+            const float class_score = prediction[5 + c];
+
+            if (class_score > best_class_score)
             {
-                max_score = score;
+                best_class_score = class_score;
                 best_class_id = c;
             }
         }
 
-        if (max_score > CONF_THRESHOLD)
+        if (best_class_id < 0)
         {
-            float cx = object_data[0 * NUM_BOXES + i];
-            float cy = object_data[1 * NUM_BOXES + i];
-            float w = object_data[2 * NUM_BOXES + i];
-            float h = object_data[3 * NUM_BOXES + i];
+            continue;
+        }
 
-            int left = int((cx - 0.5 * w) * x_scale);
-            int top = int((cy - 0.5 * h) * y_scale);
-            int width = int(w * x_scale);
-            int height = int(h * y_scale);
+        const float confidence =
+            objectness * best_class_score;
 
-            tmp_boxes.push_back(cv::Rect(left, top, width, height));
-            tmp_confidences.push_back(max_score);
-            tmp_class_ids.push_back(best_class_id);
+        if (confidence < CONF_THRESHOLD)
+        {
+            continue;
+        }
+
+        const float cx = prediction[0];
+        const float cy = prediction[1];
+        const float width = prediction[2];
+        const float height = prediction[3];
+
+        const float x1_model = cx - width * 0.5f;
+        const float y1_model = cy - height * 0.5f;
+        const float x2_model = cx + width * 0.5f;
+        const float y2_model = cy + height * 0.5f;
+
+        int x1 = static_cast<int>(x1_model * x_scale);
+        int y1 = static_cast<int>(y1_model * y_scale);
+        int x2 = static_cast<int>(x2_model * x_scale);
+        int y2 = static_cast<int>(y2_model * y_scale);
+
+        x1 = std::clamp(x1, 0, frame.cols - 1);
+        y1 = std::clamp(y1, 0, frame.rows - 1);
+        x2 = std::clamp(x2, 0, frame.cols - 1);
+        y2 = std::clamp(y2, 0, frame.rows - 1);
+
+        const int box_width = x2 - x1;
+        const int box_height = y2 - y1;
+
+        if (box_width <= 0 || box_height <= 0)
+        {
+            continue;
+        }
+
+        candidate_boxes.emplace_back(
+            x1,
+            y1,
+            box_width,
+            box_height
+        );
+
+        candidate_confidences.push_back(confidence);
+        candidate_class_ids.push_back(best_class_id);
+    }
+
+    std::vector<Detection> final_results;
+
+    /*
+     * Chạy NMS riêng cho từng class.
+     *
+     * Nếu chạy chung tất cả class, một box "left" có thể vô tình
+     * loại box "no-left" nếu chúng chồng nhau.
+     */
+    for (int class_id = 0;
+         class_id < NUM_CLASSES;
+         ++class_id)
+    {
+        std::vector<cv::Rect> class_boxes;
+        std::vector<float> class_scores;
+        std::vector<int> original_indices;
+
+        for (size_t i = 0;
+             i < candidate_boxes.size();
+             ++i)
+        {
+            if (candidate_class_ids[i] != class_id)
+            {
+                continue;
+            }
+
+            class_boxes.push_back(candidate_boxes[i]);
+            class_scores.push_back(candidate_confidences[i]);
+            original_indices.push_back(
+                static_cast<int>(i)
+            );
+        }
+
+        if (class_boxes.empty())
+        {
+            continue;
+        }
+
+        std::vector<int> kept_indices;
+
+        cv::dnn::NMSBoxes(
+            class_boxes,
+            class_scores,
+            CONF_THRESHOLD,
+            NMS_THRESHOLD,
+            kept_indices
+        );
+
+        for (const int local_index : kept_indices)
+        {
+            const int original_index =
+                original_indices[local_index];
+
+            Detection detection;
+            detection.bbox =
+                candidate_boxes[original_index];
+            detection.conf =
+                candidate_confidences[original_index];
+            detection.class_id =
+                candidate_class_ids[original_index];
+
+            final_results.push_back(detection);
         }
     }
 
-    std::vector<int> indices;
-    cv::dnn::NMSBoxes(tmp_boxes, tmp_confidences, CONF_THRESHOLD, NMS_THRESHOLD, indices);
+    /*
+     * Sắp xếp detection có confidence cao trước.
+     */
+    std::sort(
+        final_results.begin(),
+        final_results.end(),
+        [](const Detection& a, const Detection& b)
+        {
+            return a.conf > b.conf;
+        }
+    );
 
-    for (int idx : indices)
+    for (const Detection& detection : final_results)
     {
-        Detection det;
-        det.bbox = tmp_boxes[idx];
-        det.conf = tmp_confidences[idx];
-        det.class_id = tmp_class_ids[idx];
-        final_results.push_back(det);
+        if (detection.class_id < 0 ||
+            detection.class_id >=
+                static_cast<int>(class_names.size()))
+        {
+            continue;
+        }
 
-        cv::Scalar color = class_colors[det.class_id % class_colors.size()];
+        const cv::Scalar color =
+            class_colors[
+                detection.class_id %
+                class_colors.size()
+            ];
 
-        cv::rectangle(frame, det.bbox, color, 2, cv::LINE_8);
-        char label_buf[64];
-        snprintf(label_buf, sizeof(label_buf), "%s %.2f", class_names[det.class_id].c_str(), det.conf);
-        std::string label = label_buf;
+        cv::rectangle(
+            frame,
+            detection.bbox,
+            color,
+            2,
+            cv::LINE_AA
+        );
 
-        int baseLine;
-        cv::Size label_size = cv::getTextSize(label, cv::FONT_HERSHEY_SIMPLEX, 0.5, 1, &baseLine);
-        int y_text = std::max(det.bbox.y, label_size.height);
+        char label_buffer[128];
 
-        cv::Rect bg_rect(det.bbox.x, y_text - label_size.height, label_size.width, label_size.height + baseLine);
-        cv::rectangle(frame, bg_rect, color, cv::FILLED);
-        
-        cv::putText(frame, label, cv::Point(det.bbox.x, y_text), cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 0, 0), 1, cv::LINE_AA);
+        std::snprintf(
+            label_buffer,
+            sizeof(label_buffer),
+            "%s %.1f%%",
+            class_names[detection.class_id].c_str(),
+            detection.conf * 100.0f
+        );
+
+        const std::string label(label_buffer);
+
+        constexpr double font_scale = 0.4;
+        constexpr int font_thickness = 1;
+        constexpr int padding = 3;
+
+        int baseline = 0;
+
+        const cv::Size text_size = cv::getTextSize(
+            label,
+            cv::FONT_HERSHEY_SIMPLEX,
+            font_scale,
+            font_thickness,
+            &baseline
+        );
+
+        /*
+         * Mặc định đặt nhãn phía dưới box.
+         */
+        int text_x = detection.bbox.x;
+
+        int text_y =
+            detection.bbox.y +
+            detection.bbox.height +
+            text_size.height +
+            padding;
+
+        /*
+         * Nếu hết chỗ phía dưới thì đặt phía trên.
+         */
+        if (text_y + baseline + padding >= frame.rows)
+        {
+            text_y = std::max(
+                text_size.height + padding,
+                detection.bbox.y - padding
+            );
+        }
+
+        text_x = std::clamp(
+            text_x,
+            0,
+            std::max(
+                0,
+                frame.cols -
+                text_size.width -
+                padding * 2
+            )
+        );
+
+        const int background_top = std::max(
+            0,
+            text_y - text_size.height - padding
+        );
+
+        const int background_bottom = std::min(
+            frame.rows - 1,
+            text_y + baseline + padding
+        );
+
+        const int background_right = std::min(
+            frame.cols - 1,
+            text_x + text_size.width + padding * 2
+        );
+
+        cv::rectangle(
+            frame,
+            cv::Point(text_x, background_top),
+            cv::Point(background_right, background_bottom),
+            color,
+            cv::FILLED
+        );
+
+        cv::putText(
+            frame,
+            label,
+            cv::Point(text_x + padding, text_y),
+            cv::FONT_HERSHEY_SIMPLEX,
+            font_scale,
+            cv::Scalar(0, 0, 0),
+            font_thickness,
+            cv::LINE_AA
+        );
     }
 
     return final_results;

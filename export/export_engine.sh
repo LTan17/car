@@ -1,94 +1,130 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
 
-# ============================================================
-# ONNX -> TensorRT engine
+# Export ONNX -> TensorRT engine FP16 on NVIDIA Jetson Nano.
 #
 # Usage:
-#   ./export_engine.sh model.onnx
-#   ./export_engine.sh model.onnx output.engine
-#   ./export_engine.sh model.onnx output.engine fp32
+#   ./onnx_to_fp16_engine.sh model.onnx
+#   ./onnx_to_fp16_engine.sh model.onnx model_fp16.engine
 #
-# Mặc định:
-#   output: cùng tên ONNX, hậu tố _fp16.engine
-#   precision: fp16
-#   input name: input
-#   input shape: 1x3x384x640
-# ============================================================
+# Dynamic-shape example:
+#   MIN_SHAPES="input:1x3x224x224" \
+#   OPT_SHAPES="input:4x3x224x224" \
+#   MAX_SHAPES="input:8x3x224x224" \
+#   ./onnx_to_fp16_engine.sh model.onnx model_fp16.engine
+#
+# Multiple inputs:
+#   MIN_SHAPES="images:1x3x640x640,input_ids:1x16" \
+#   OPT_SHAPES="images:1x3x640x640,input_ids:1x32" \
+#   MAX_SHAPES="images:1x3x640x640,input_ids:1x64" \
+#   ./onnx_to_fp16_engine.sh model.onnx
+#
+# Optional environment variables:
+#   WORKSPACE_MB=1024
+#   VERBOSE=1
+#   EXTRA_ARGS="--someTrtexecFlag"
 
-if [ "$#" -lt 1 ]; then
-    echo "Cách dùng:"
-    echo "  $0 <model.onnx> [output.engine] [fp16|fp32]"
-    exit 1
+ONNX_PATH="${1:-}"
+ENGINE_PATH="${2:-}"
+
+if [[ -z "${ONNX_PATH}" ]]; then
+  echo "Usage: $0 <model.onnx> [output.engine]" >&2
+  exit 1
 fi
 
-ONNX_FILE="$1"
-PRECISION="${3:-fp16}"
-
-if [ ! -f "$ONNX_FILE" ]; then
-    echo "Lỗi: không tìm thấy ONNX:"
-    echo "  $ONNX_FILE"
-    exit 1
+if [[ ! -f "${ONNX_PATH}" ]]; then
+  echo "Error: ONNX file not found: ${ONNX_PATH}" >&2
+  exit 1
 fi
 
-ONNX_DIR="$(dirname "$ONNX_FILE")"
-ONNX_NAME="$(basename "$ONNX_FILE" .onnx)"
-
-if [ "$#" -ge 2 ]; then
-    ENGINE_FILE="$2"
-else
-    ENGINE_FILE="${ONNX_DIR}/${ONNX_NAME}_${PRECISION}.engine"
+if [[ -z "${ENGINE_PATH}" ]]; then
+  ENGINE_PATH="${ONNX_PATH%.*}_fp16.engine"
 fi
 
-INPUT_NAME="input"
-INPUT_SHAPE="1x3x384x640"
+WORKSPACE_MB="${WORKSPACE_MB:-1024}"
+VERBOSE="${VERBOSE:-0}"
+MIN_SHAPES="${MIN_SHAPES:-}"
+OPT_SHAPES="${OPT_SHAPES:-}"
+MAX_SHAPES="${MAX_SHAPES:-}"
+EXTRA_ARGS="${EXTRA_ARGS:-}"
 
-# Tìm trtexec
-if command -v trtexec >/dev/null 2>&1; then
-    TRTEXEC="$(command -v trtexec)"
-elif [ -x "/usr/src/tensorrt/bin/trtexec" ]; then
-    TRTEXEC="/usr/src/tensorrt/bin/trtexec"
-else
-    echo "Lỗi: không tìm thấy trtexec."
-    echo "Kiểm tra TensorRT đã được cài cùng JetPack chưa."
-    exit 1
+find_trtexec() {
+  local candidates=(
+    "$(command -v trtexec 2>/dev/null || true)"
+    "/usr/src/tensorrt/bin/trtexec"
+    "/usr/local/TensorRT/bin/trtexec"
+  )
+
+  for candidate in "${candidates[@]}"; do
+    if [[ -n "${candidate}" && -x "${candidate}" ]]; then
+      echo "${candidate}"
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+TRTEXEC="$(find_trtexec || true)"
+
+if [[ -z "${TRTEXEC}" ]]; then
+  echo "Error: trtexec was not found." >&2
+  echo "Common Jetson path: /usr/src/tensorrt/bin/trtexec" >&2
+  echo "Check TensorRT installation with: dpkg -l | grep -i tensorrt" >&2
+  exit 1
 fi
 
-echo "=============================================="
-echo "trtexec   : $TRTEXEC"
-echo "ONNX      : $ONNX_FILE"
-echo "Engine    : $ENGINE_FILE"
-echo "Precision : $PRECISION"
-echo "Input     : $INPUT_NAME:$INPUT_SHAPE"
-echo "=============================================="
+mkdir -p "$(dirname "${ENGINE_PATH}")"
 
-COMMON_ARGS=(
-    "--onnx=${ONNX_FILE}"
-    "--saveEngine=${ENGINE_FILE}"
-    "--shapes=${INPUT_NAME}:${INPUT_SHAPE}"
-    "--workspace=512"                      
-    "--profilingVerbosity=detailed"
+ARGS=(
+  "--onnx=${ONNX_PATH}"
+  "--saveEngine=${ENGINE_PATH}"
+  "--fp16"
 )
 
-case "$PRECISION" in
-    fp16)
-        PRECISION_ARGS=("--fp16")
-        ;;
-    fp32)
-        PRECISION_ARGS=()
-        ;;
-    *)
-        echo "Lỗi: precision chỉ nhận fp16 hoặc fp32."
-        exit 1
-        ;;
-esac
+# TensorRT versions differ:
+# - Older JetPack/TensorRT commonly use --workspace
+# - Newer TensorRT versions prefer --memPoolSize=workspace:...
+if "${TRTEXEC}" --help 2>&1 | grep -q -- "--memPoolSize"; then
+  ARGS+=("--memPoolSize=workspace:${WORKSPACE_MB}MiB")
+else
+  ARGS+=("--workspace=${WORKSPACE_MB}")
+fi
 
-"$TRTEXEC" \
-    "${COMMON_ARGS[@]}" \
-    "${PRECISION_ARGS[@]}"
+if [[ -n "${MIN_SHAPES}" || -n "${OPT_SHAPES}" || -n "${MAX_SHAPES}" ]]; then
+  if [[ -z "${MIN_SHAPES}" || -z "${OPT_SHAPES}" || -z "${MAX_SHAPES}" ]]; then
+    echo "Error: MIN_SHAPES, OPT_SHAPES and MAX_SHAPES must all be provided." >&2
+    exit 1
+  fi
+
+  ARGS+=(
+    "--minShapes=${MIN_SHAPES}"
+    "--optShapes=${OPT_SHAPES}"
+    "--maxShapes=${MAX_SHAPES}"
+  )
+fi
+
+if [[ "${VERBOSE}" == "1" ]]; then
+  ARGS+=("--verbose")
+fi
+
+if [[ -n "${EXTRA_ARGS}" ]]; then
+  # Intentional word splitting so EXTRA_ARGS can contain multiple flags.
+  # shellcheck disable=SC2206
+  EXTRA_ARGS_ARRAY=(${EXTRA_ARGS})
+  ARGS+=("${EXTRA_ARGS_ARRAY[@]}")
+fi
+
+echo "TensorRT executable : ${TRTEXEC}"
+echo "Input ONNX          : ${ONNX_PATH}"
+echo "Output engine       : ${ENGINE_PATH}"
+echo "Workspace           : ${WORKSPACE_MB} MiB"
+echo "Precision           : FP16"
+echo
+
+"${TRTEXEC}" "${ARGS[@]}"
 
 echo
-echo "Export thành công:"
-echo "  $ENGINE_FILE"
-ls -lh "$ENGINE_FILE"
+echo "Done: ${ENGINE_PATH}"
+echo "Note: TensorRT engine files are tied to the Jetson/TensorRT/CUDA environment"
+echo "that built them, so build and run the engine on the target Jetson Nano."

@@ -29,6 +29,8 @@ vector
 -
 memory
 -
+string
+-
 opencv2/opencv.hpp
 -
 NvInfer.h
@@ -90,6 +92,8 @@ vector
 opencv2/opencv.hpp
 -
 NvInfer.h
+-
+cuda_runtime_api.h
 -
 
 /home/car4/Desktop/CAR3/main.cpp

@@ -15,7 +15,7 @@ public:
                                   "nvvidconv ! "
                                   "video/x-raw,format=BGRx ! "
                                   "videoconvert ! "
-                                  "video/x-raw,width=640,height=384,format=BGR! "
+                                  "video/x-raw,width=480,height=288,format=BGR! "
                                   "appsink drop=true max-buffers=1") : _pipeline(pipeline){}
     ~Camera();
     bool Init();

@@ -1,10 +1,14 @@
 #pragma once
+
 #include <string>
 #include <vector>
+
 #include <opencv2/opencv.hpp>
 #include <NvInfer.h>
+#include <cuda_runtime_api.h>
 
-struct Detection {
+struct Detection
+{
     cv::Rect bbox;
     float conf;
     int class_id;
@@ -13,44 +17,82 @@ struct Detection {
 class SignDetector
 {
 public:
-  SignDetector(const std::string &engine_path);
-  ~SignDetector();
+    explicit SignDetector(const std::string& engine_path);
+    ~SignDetector();
 
-  std::vector<Detection> detect(cv::Mat &frame);
+    std::vector<Detection> detect(cv::Mat& frame);
 
 private:
-  nvinfer1::IRuntime *runtime{nullptr};
-  nvinfer1::ICudaEngine *engine{nullptr};
-  nvinfer1::IExecutionContext *context{nullptr};
+    nvinfer1::IRuntime* runtime{nullptr};
 
-  cudaStream_t sign_stream;
+    nvinfer1::ICudaEngine* engine{nullptr};
+    nvinfer1::IExecutionContext* context{nullptr};
 
-  void *device_buffers[2];
+    cudaStream_t sign_stream{nullptr};
 
-  float *host_input{nullptr};
-  float *host_output{nullptr};
+    int input_binding_index{-1};
+    int output_binding_index{-1};
 
-  cv::Mat resized_img;
-  cv::Mat float_img;
+    // enqueueV2 yêu cầu mảng con trỏ theo binding index.
+    std::vector<void*> device_buffers;
 
-  const int INPUT_W = 384;
-  const int INPUT_H = 384;
-  const int INPUT_SIZE = 3 * 384 * 384 * sizeof(float);
+    float* host_input{nullptr};
+    float* host_output{nullptr};
 
-  const int OUTPUT_ELEMENTS = 7 * 3024;
-  const int OUTPUT_SIZE = OUTPUT_ELEMENTS * sizeof(float);
+    cv::Mat resized_img;
+    cv::Mat rgb_img;
+    cv::Mat float_img;
 
-  const int NUM_CLASSES = 7;
-  const int NUM_BOXES = 3024;
-  const float CONF_THRESHOLD = 0.7f;
-  const float NMS_THRESHOLD = 0.35f;
+    static constexpr int INPUT_W = 640;
+    static constexpr int INPUT_H = 640;
+    static constexpr int INPUT_CHANNELS = 3;
 
-  std::vector<std::string> class_names = {"A", "B", "C", "NoRight", "E", "F", "Straight"};
-  std::vector<cv::Scalar> class_colors = {
-      cv::Scalar(0, 0, 255),
-      cv::Scalar(255, 0, 0),
-      cv::Scalar(0, 255, 255),
-      cv::Scalar(0, 255, 0)};
-  std::vector<Detection> postprocessAndDraw(cv::Mat &frame, float *object_data);
+    static constexpr int NUM_CLASSES = 9;
+    static constexpr int NUM_BOXES = 25200;
 
+    static constexpr int VALUES_PER_BOX = 5 + NUM_CLASSES; // 14
+
+    static constexpr size_t INPUT_ELEMENTS =
+        INPUT_CHANNELS * INPUT_W * INPUT_H;
+
+    static constexpr size_t OUTPUT_ELEMENTS =
+        NUM_BOXES * VALUES_PER_BOX;
+
+    static constexpr size_t INPUT_SIZE =
+        INPUT_ELEMENTS * sizeof(float);
+
+    static constexpr size_t OUTPUT_SIZE =
+        OUTPUT_ELEMENTS * sizeof(float);
+
+    static constexpr float CONF_THRESHOLD = 0.5f;
+    static constexpr float NMS_THRESHOLD = 0.45f;
+
+    const std::vector<std::string> class_names = {
+        "left",
+        "no-left",
+        "no-right",
+        "no-straight",
+        "parking",
+        "straight",
+        "traffic-light-green",
+        "traffic-light-red",
+        "traffic-light-yellow"
+    };
+
+    const std::vector<cv::Scalar> class_colors = {
+        cv::Scalar(0, 0, 255),
+        cv::Scalar(255, 0, 0),
+        cv::Scalar(0, 255, 255),
+        cv::Scalar(0, 255, 0),
+        cv::Scalar(255, 0, 255),
+        cv::Scalar(255, 255, 0),
+        cv::Scalar(0, 200, 0),
+        cv::Scalar(0, 0, 220),
+        cv::Scalar(0, 200, 255)
+    };
+
+    std::vector<Detection> postprocessAndDraw(
+        cv::Mat& frame,
+        const float* object_data
+    );
 };
