@@ -281,52 +281,31 @@ std::vector<Detection> SignDetector::detect(cv::Mat& frame)
     const auto total_start = Clock::now();
 
     // =====================================================
-    // 1. PREPROCESS
+    // 1. PREPROCESS NHANH
     // =====================================================
     const auto preprocess_start = Clock::now();
 
-    cv::resize(
+    cv::Mat blob = cv::dnn::blobFromImage(
         frame,
-        resized_img,
-        cv::Size(INPUT_W, INPUT_H),
-        0.0,
-        0.0,
-        cv::INTER_LINEAR
+        1.0f / 255.0f,                 // chuẩn hóa 0..255 -> 0..1
+        cv::Size(INPUT_W, INPUT_H),    // resize 640x640
+        cv::Scalar(),                  // không trừ mean
+        true,                          // swapRB: BGR -> RGB
+        false,                         // không crop
+        CV_32F
     );
 
-    cv::cvtColor(
-        resized_img,
-        rgb_img,
-        cv::COLOR_BGR2RGB
+    // blob có layout NCHW: [1, 3, 640, 640]
+    std::memcpy(
+        host_input,
+        blob.ptr<float>(),
+        INPUT_SIZE
     );
-
-    rgb_img.convertTo(
-        float_img,
-        CV_32FC3,
-        1.0f / 255.0f
-    );
-
-    const float* src =
-        reinterpret_cast<const float*>(float_img.data);
-
-    const int channel_volume = INPUT_W * INPUT_H;
-
-    for (int c = 0; c < INPUT_CHANNELS; ++c)
-    {
-        float* dst_channel =
-            host_input + c * channel_volume;
-
-        for (int i = 0; i < channel_volume; ++i)
-        {
-            dst_channel[i] =
-                src[i * INPUT_CHANNELS + c];
-        }
-    }
 
     const auto preprocess_end = Clock::now();
 
     // =====================================================
-    // 2. TENSORRT INFERENCE
+    // 2. INFERENCE
     // =====================================================
     const auto inference_start = Clock::now();
 
@@ -343,13 +322,12 @@ std::vector<Detection> SignDetector::detect(cv::Mat& frame)
         );
     }
 
-    // Bắt buộc đồng bộ để đo đúng thời gian GPU hoàn thành
     CHECK_CUDA(cudaStreamSynchronize(sign_stream));
 
     const auto inference_end = Clock::now();
 
     // =====================================================
-    // 3. POSTPROCESS + DRAW
+    // 3. POSTPROCESS
     // =====================================================
     const auto postprocess_start = Clock::now();
 
@@ -359,9 +337,6 @@ std::vector<Detection> SignDetector::detect(cv::Mat& frame)
     const auto postprocess_end = Clock::now();
     const auto total_end = Clock::now();
 
-    // =====================================================
-    // 4. TÍNH THỜI GIAN
-    // =====================================================
     const double preprocess_ms =
         std::chrono::duration<double, std::milli>(
             preprocess_end - preprocess_start
@@ -382,9 +357,6 @@ std::vector<Detection> SignDetector::detect(cv::Mat& frame)
             total_end - total_start
         ).count();
 
-    const double fps =
-        total_ms > 0.0 ? 1000.0 / total_ms : 0.0;
-
     std::cout
         << std::fixed
         << std::setprecision(2)
@@ -392,8 +364,7 @@ std::vector<Detection> SignDetector::detect(cv::Mat& frame)
         << "Preprocess: " << preprocess_ms << " ms | "
         << "Inference: " << inference_ms << " ms | "
         << "Postprocess: " << postprocess_ms << " ms | "
-        << "Total: " << total_ms << " ms | "
-        << "FPS: " << fps
+        << "Total: " << total_ms << " ms"
         << std::endl;
 
     return detections;

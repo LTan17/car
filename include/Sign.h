@@ -64,7 +64,7 @@ private:
     static constexpr size_t OUTPUT_SIZE =
         OUTPUT_ELEMENTS * sizeof(float);
 
-    static constexpr float CONF_THRESHOLD = 0.5f;
+    static constexpr float CONF_THRESHOLD = 0.1f;
     static constexpr float NMS_THRESHOLD = 0.45f;
 
     const std::vector<std::string> class_names = {
