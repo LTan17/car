@@ -3,8 +3,8 @@
 
 CMakeFiles/main.dir/main.cpp.o
  .././include/Camera.h
- .././include/Control.h
  .././include/Lane.h
+ .././include/LaneController.h
  .././include/Motor.h
  .././include/SH1106.h
  .././include/SH1106Fonts.h

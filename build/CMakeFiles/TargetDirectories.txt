@@ -3,7 +3,7 @@
 /home/car4/Desktop/CAR3/build/CMakeFiles/edit_cache.dir
 /home/car4/Desktop/CAR3/build/src/CMakeFiles/rebuild_cache.dir
 /home/car4/Desktop/CAR3/build/src/CMakeFiles/edit_cache.dir
-/home/car4/Desktop/CAR3/build/src/CMakeFiles/control.dir
+/home/car4/Desktop/CAR3/build/src/CMakeFiles/controller.dir
 /home/car4/Desktop/CAR3/build/src/CMakeFiles/motor.dir
 /home/car4/Desktop/CAR3/build/src/CMakeFiles/lane.dir
 /home/car4/Desktop/CAR3/build/src/CMakeFiles/servo.dir

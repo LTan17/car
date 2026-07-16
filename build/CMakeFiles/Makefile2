@@ -63,7 +63,7 @@ CMAKE_BINARY_DIR = /home/car4/Desktop/CAR3/build
 # Target rules for target CMakeFiles/main.dir
 
 # All Build rule for target.
-CMakeFiles/main.dir/all: src/CMakeFiles/control.dir/all
+CMakeFiles/main.dir/all: src/CMakeFiles/controller.dir/all
 CMakeFiles/main.dir/all: src/CMakeFiles/motor.dir/all
 CMakeFiles/main.dir/all: src/CMakeFiles/lane.dir/all
 CMakeFiles/main.dir/all: src/CMakeFiles/servo.dir/all
@@ -106,7 +106,7 @@ clean: CMakeFiles/main.dir/clean
 # Directory level rules for directory src
 
 # Convenience name for "all" pass in the directory.
-src/all: src/CMakeFiles/control.dir/all
+src/all: src/CMakeFiles/controller.dir/all
 src/all: src/CMakeFiles/motor.dir/all
 src/all: src/CMakeFiles/lane.dir/all
 src/all: src/CMakeFiles/servo.dir/all
@@ -117,7 +117,7 @@ src/all: src/CMakeFiles/oled.dir/all
 .PHONY : src/all
 
 # Convenience name for "clean" pass in the directory.
-src/clean: src/CMakeFiles/control.dir/clean
+src/clean: src/CMakeFiles/controller.dir/clean
 src/clean: src/CMakeFiles/motor.dir/clean
 src/clean: src/CMakeFiles/lane.dir/clean
 src/clean: src/CMakeFiles/servo.dir/clean
@@ -133,39 +133,39 @@ src/preinstall:
 .PHONY : src/preinstall
 
 #=============================================================================
-# Target rules for target src/CMakeFiles/control.dir
+# Target rules for target src/CMakeFiles/controller.dir
 
 # All Build rule for target.
-src/CMakeFiles/control.dir/all:
-	$(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/depend
-	$(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/car4/Desktop/CAR3/build/CMakeFiles --progress-num=3,4 "Built target control"
-.PHONY : src/CMakeFiles/control.dir/all
+src/CMakeFiles/controller.dir/all:
+	$(MAKE) -f src/CMakeFiles/controller.dir/build.make src/CMakeFiles/controller.dir/depend
+	$(MAKE) -f src/CMakeFiles/controller.dir/build.make src/CMakeFiles/controller.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/car4/Desktop/CAR3/build/CMakeFiles --progress-num=3,4 "Built target controller"
+.PHONY : src/CMakeFiles/controller.dir/all
 
 # Include target in all.
-all: src/CMakeFiles/control.dir/all
+all: src/CMakeFiles/controller.dir/all
 
 .PHONY : all
 
 # Build rule for subdir invocation for target.
-src/CMakeFiles/control.dir/rule: cmake_check_build_system
+src/CMakeFiles/controller.dir/rule: cmake_check_build_system
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/car4/Desktop/CAR3/build/CMakeFiles 2
-	$(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/control.dir/all
+	$(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/controller.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/car4/Desktop/CAR3/build/CMakeFiles 0
-.PHONY : src/CMakeFiles/control.dir/rule
+.PHONY : src/CMakeFiles/controller.dir/rule
 
 # Convenience name for target.
-control: src/CMakeFiles/control.dir/rule
+controller: src/CMakeFiles/controller.dir/rule
 
-.PHONY : control
-
-# clean rule for target.
-src/CMakeFiles/control.dir/clean:
-	$(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/clean
-.PHONY : src/CMakeFiles/control.dir/clean
+.PHONY : controller
 
 # clean rule for target.
-clean: src/CMakeFiles/control.dir/clean
+src/CMakeFiles/controller.dir/clean:
+	$(MAKE) -f src/CMakeFiles/controller.dir/build.make src/CMakeFiles/controller.dir/clean
+.PHONY : src/CMakeFiles/controller.dir/clean
+
+# clean rule for target.
+clean: src/CMakeFiles/controller.dir/clean
 
 .PHONY : clean
 

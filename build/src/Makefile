@@ -111,19 +111,19 @@ depend:
 .PHONY : depend
 
 # Convenience name for target.
-src/CMakeFiles/control.dir/rule:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/control.dir/rule
-.PHONY : src/CMakeFiles/control.dir/rule
+src/CMakeFiles/controller.dir/rule:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/controller.dir/rule
+.PHONY : src/CMakeFiles/controller.dir/rule
 
 # Convenience name for target.
-control: src/CMakeFiles/control.dir/rule
+controller: src/CMakeFiles/controller.dir/rule
 
-.PHONY : control
+.PHONY : controller
 
 # fast build rule for target.
-control/fast:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/build
-.PHONY : control/fast
+controller/fast:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/controller.dir/build.make src/CMakeFiles/controller.dir/build
+.PHONY : controller/fast
 
 # Convenience name for target.
 src/CMakeFiles/motor.dir/rule:
@@ -242,33 +242,6 @@ Camera.cpp.s:
 	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/camera.dir/build.make src/CMakeFiles/camera.dir/Camera.cpp.s
 .PHONY : Camera.cpp.s
 
-Control.o: Control.cpp.o
-
-.PHONY : Control.o
-
-# target to build an object file
-Control.cpp.o:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/Control.cpp.o
-.PHONY : Control.cpp.o
-
-Control.i: Control.cpp.i
-
-.PHONY : Control.i
-
-# target to preprocess a source file
-Control.cpp.i:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/Control.cpp.i
-.PHONY : Control.cpp.i
-
-Control.s: Control.cpp.s
-
-.PHONY : Control.s
-
-# target to generate assembly for a file
-Control.cpp.s:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/Control.cpp.s
-.PHONY : Control.cpp.s
-
 Lane.o: Lane.cpp.o
 
 .PHONY : Lane.o
@@ -295,6 +268,33 @@ Lane.s: Lane.cpp.s
 Lane.cpp.s:
 	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/lane.dir/build.make src/CMakeFiles/lane.dir/Lane.cpp.s
 .PHONY : Lane.cpp.s
+
+LaneController.o: LaneController.cpp.o
+
+.PHONY : LaneController.o
+
+# target to build an object file
+LaneController.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/controller.dir/build.make src/CMakeFiles/controller.dir/LaneController.cpp.o
+.PHONY : LaneController.cpp.o
+
+LaneController.i: LaneController.cpp.i
+
+.PHONY : LaneController.i
+
+# target to preprocess a source file
+LaneController.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/controller.dir/build.make src/CMakeFiles/controller.dir/LaneController.cpp.i
+.PHONY : LaneController.cpp.i
+
+LaneController.s: LaneController.cpp.s
+
+.PHONY : LaneController.s
+
+# target to generate assembly for a file
+LaneController.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/controller.dir/build.make src/CMakeFiles/controller.dir/LaneController.cpp.s
+.PHONY : LaneController.cpp.s
 
 Motor.o: Motor.cpp.o
 
@@ -412,7 +412,7 @@ help:
 	@echo "... depend"
 	@echo "... rebuild_cache"
 	@echo "... edit_cache"
-	@echo "... control"
+	@echo "... controller"
 	@echo "... motor"
 	@echo "... lane"
 	@echo "... servo"
@@ -422,12 +422,12 @@ help:
 	@echo "... Camera.o"
 	@echo "... Camera.i"
 	@echo "... Camera.s"
-	@echo "... Control.o"
-	@echo "... Control.i"
-	@echo "... Control.s"
 	@echo "... Lane.o"
 	@echo "... Lane.i"
 	@echo "... Lane.s"
+	@echo "... LaneController.o"
+	@echo "... LaneController.i"
+	@echo "... LaneController.s"
 	@echo "... Motor.o"
 	@echo "... Motor.i"
 	@echo "... Motor.s"

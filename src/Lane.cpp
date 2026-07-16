@@ -448,19 +448,19 @@ cv::Mat TensorRTSegmentor::Infer(
             ? 1000.0 / t_total
             : 0.0;
 
-    std::cout
-        << "--------------------------------------------\n"
-        << "[PROFILE] Preprocess  : "
-        << t_pre << " ms\n"
-        << "[PROFILE] Inference   : "
-        << t_infer << " ms\n"
-        << "[PROFILE] Postprocess : "
-        << t_post << " ms\n"
-        << "[PROFILE] Total E2E   : "
-        << t_total << " ms ("
-        << fps << " FPS)\n"
-        << "--------------------------------------------"
-        << std::endl;
+    // std::cout
+    //     << "--------------------------------------------\n"
+    //     << "[PROFILE] Preprocess  : "
+    //     << t_pre << " ms\n"
+    //     << "[PROFILE] Inference   : "
+    //     << t_infer << " ms\n"
+    //     << "[PROFILE] Postprocess : "
+    //     << t_post << " ms\n"
+    //     << "[PROFILE] Total E2E   : "
+    //     << t_total << " ms ("
+    //     << fps << " FPS)\n"
+    //     << "--------------------------------------------"
+    //     << std::endl;
 
     return result;
 }

@@ -357,15 +357,15 @@ std::vector<Detection> SignDetector::detect(cv::Mat& frame)
             total_end - total_start
         ).count();
 
-    std::cout
-        << std::fixed
-        << std::setprecision(2)
-        << "[SignDetector] "
-        << "Preprocess: " << preprocess_ms << " ms | "
-        << "Inference: " << inference_ms << " ms | "
-        << "Postprocess: " << postprocess_ms << " ms | "
-        << "Total: " << total_ms << " ms"
-        << std::endl;
+    // std::cout
+    //     << std::fixed
+    //     << std::setprecision(2)
+    //     << "[SignDetector] "
+    //     << "Preprocess: " << preprocess_ms << " ms | "
+    //     << "Inference: " << inference_ms << " ms | "
+    //     << "Postprocess: " << postprocess_ms << " ms | "
+    //     << "Total: " << total_ms << " ms"
+    //     << std::endl;
 
     return detections;
 }

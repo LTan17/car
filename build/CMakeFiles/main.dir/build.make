@@ -96,7 +96,7 @@ main: src/libservo.a
 main: src/liboled.a
 main: src/liblane.a
 main: src/libsign.a
-main: src/libcontrol.a
+main: src/libcontroller.a
 main: /usr/local/cuda/lib64/libcudart_static.a
 main: /usr/lib/aarch64-linux-gnu/librt.so
 main: /usr/lib/aarch64-linux-gnu/libopencv_dnn.so.4.1.1

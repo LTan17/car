@@ -124,17 +124,17 @@ main/fast:
 .PHONY : main/fast
 
 #=============================================================================
-# Target rules for targets named control
+# Target rules for targets named controller
 
 # Build rule for target.
-control: cmake_check_build_system
-	$(MAKE) -f CMakeFiles/Makefile2 control
-.PHONY : control
+controller: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 controller
+.PHONY : controller
 
 # fast build rule for target.
-control/fast:
-	$(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/build
-.PHONY : control/fast
+controller/fast:
+	$(MAKE) -f src/CMakeFiles/controller.dir/build.make src/CMakeFiles/controller.dir/build
+.PHONY : controller/fast
 
 #=============================================================================
 # Target rules for targets named motor
@@ -250,7 +250,7 @@ help:
 	@echo "... rebuild_cache"
 	@echo "... main"
 	@echo "... edit_cache"
-	@echo "... control"
+	@echo "... controller"
 	@echo "... motor"
 	@echo "... lane"
 	@echo "... servo"

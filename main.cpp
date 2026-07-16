@@ -11,7 +11,7 @@
 #include "SH1106.h"
 #include "Motor.h"
 #include "Lane.h"
-#include "Control.h"
+#include "LaneController.h"
 #include "Sign.h"
 #include <sstream> 
 #include <iomanip> 
@@ -30,7 +30,7 @@ std::atomic<bool> stop_flag(false);
 std::atomic<float> global_speed(0);
 std::atomic<int8_t> global_angle(0);
 
-cv::Mat image, gray, display_raw;
+cv::Mat image, gray, display_raw, display_mask;
 
 int8_t sign = -1;
 bool is_sign_mode = false;
@@ -131,11 +131,10 @@ void SegmentThread(TensorRTSegmentor &segmentor)
         continue;
       }
       local_image = image.clone();
-    }
+    } 
     if (!local_image.empty())
     {
-      cv::Mat DUM = cv::imread("/home/car4/Desktop/CAR3/data/0001.jpg");
-      cv::Mat mask = segmentor.Infer(DUM);
+      cv::Mat mask = segmentor.Infer(local_image);
       {
         std::lock_guard<std::mutex> lock(mtx_gray);
         gray = mask;
@@ -315,7 +314,7 @@ void DisplayAndInputThread(Motor &_motor)
       if (!display_raw.empty())
         raw_show = display_raw;
       if (!gray.empty())
-        mask_show = gray;
+        mask_show = display_mask;
     }
 
     if (!raw_show.empty())
@@ -369,95 +368,54 @@ void DisplayAndInputThread(Motor &_motor)
   cv::destroyAllWindows();
 }
 
-void ControlThread()
+void ControlThread(LaneController &_controller)
 {
-  int8_t local_angle;
-  float local_speed;
-  cv::Mat local_gray;
 
-  int8_t local_sign = 0;
-  bool Local_Is_Sign_Mode = false;
-
-  int8_t mode_angle;
-  float mode_speed;
-  while (start_flag)
-  {
+    while (start_flag)
     {
-      std::lock_guard<std::mutex> lock(mtx_sign);
-      local_sign = sign;
-      Local_Is_Sign_Mode = is_sign_mode;
-    }
-    if (Local_Is_Sign_Mode == true)
-    {
-      if (local_sign == 5) // Đỗ  xe
-      {
-        {
-          local_angle = 0;
-          local_speed = 40;
-          std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-        }
-        {
-          local_angle = -35;
-          local_speed = 30;
-          std::this_thread::sleep_for(std::chrono::milliseconds(1500));
-        }
-        {
-          local_angle = 55;
-          local_speed = 30;
-          std::this_thread::sleep_for(std::chrono::milliseconds(1300));
-        }
+        cv::Mat localMask;
 
         {
-          local_angle = 0;
-          local_speed = 0;
-          std::this_thread::sleep_for(std::chrono::milliseconds(10000));
+            std::lock_guard<std::mutex> lock(mtx_gray);
+            if (!gray.empty())
+                localMask = gray.clone();
         }
-      }
-      else if (local_sign == 2 || local_sign == 3 || local_sign == 4) // rẽ trái
-      {
+
+        if (localMask.empty())
         {
-          local_angle = 0;
-          local_speed = 20;
+            global_angle = 0;
+            global_speed = 0.0f;
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            continue;
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(1800));
+
+        const LaneController::Result result = _controller.Process(localMask);
+
+        // LaneController trả góc dương = trái, âm = phải.
+        global_angle = result.angleDeg;
+        global_speed = result.stop ? 0.0f : result.speedCms;
+
+        // Tùy chọn: hiển thị ảnh debug thay cho mask thô.
+        if (!result.debugImage.empty())
         {
-          local_angle = -45;
-          local_speed = 40;
+            std::lock_guard<std::mutex> lock(mtx_display);
+            // Nên tạo biến global riêng: cv::Mat display_lane;
+            display_mask = result.debugImage.clone();
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(2500));
-        {
-          local_angle = 0;
-          local_speed = 30;
-        }
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-      }
-      {
-        sign = -1;
-        is_sign_mode = false;
-        std::cout << "OUT MODE\n";
-      }
-    }
-    else
-    {
-      {
-        std::lock_guard<std::mutex> lock(mtx_gray);
-        local_gray = gray;
-      }
-      if (local_gray.empty())
-      {
+
+        std::cout << "lane valid=" << result.valid
+                  << " angle=" << static_cast<int>(result.angleDeg)
+                  << " speed=" << result.speedCms
+                  << " lost=" << result.lostFrames
+                  << std::endl;
+
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
-        continue;
-      }
-      local_angle = Get_Angle(local_gray);
-      // global_angle = local_angle;
-      local_speed = Get_Speed(local_angle);
-      // global_speed = local_speed;
     }
 
-    // std::cout << "angle: " << (int)local_angle << " --- speed: " << (int)local_speed << std::endl;
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
-  }
+    global_angle = 0;
+    global_speed = 0.0f;
 }
+
 
 void signalHandler(int signum) {
     std::cout << "\n[!] Ngat tin hieu (" << signum << "). Dang dung xe an toan...\n";
@@ -470,6 +428,22 @@ int main()
   Servo _servo;
   Motor _motor;
   SH1106 _oled;
+
+  LaneController::Config _config;
+  _config.expectedWidth = 640;
+  _config.expectedHeight = 384;
+  _config.cruiseSpeedCms = 7.0f;
+  _config.lostLaneSpeedCms = 3.5f;
+  _config.maxSteeringDeg = 50;
+  _config.steeringDivisor = 2.3f;   // Giữ độ nhạy từ Python.
+  _config.angleEmaAlpha = 0.70f;    // Tăng lên nếu servo còn rung.
+  _config.centerEmaAlpha = 0.55f;
+  _config.maxAngleStepDeg = 7.0f;
+  _config.lostFramesBeforeStop = 3;
+  _config.makeDebugImage = true;
+  LaneController _controller(_config);
+
+
 
   _servo.Init();
   _motor.Init();
@@ -488,7 +462,7 @@ int main()
   std::thread oled_thread(OLEDThread, std::ref(_oled));
   std::thread segment_thread(SegmentThread, std::ref(lane_detector));
   std::thread sign_thread(SignThread, std::ref(sign_detector));
-  std::thread control_thread(ControlThread);
+  std::thread control_thread(ControlThread, std::ref(_controller));
   std::thread display_thread(DisplayAndInputThread, std::ref(_motor));
 
   segment_thread.join();

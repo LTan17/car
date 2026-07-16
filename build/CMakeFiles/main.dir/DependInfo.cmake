@@ -24,7 +24,7 @@ set(CMAKE_TARGET_LINKED_INFO_FILES
   "/home/car4/Desktop/CAR3/build/src/CMakeFiles/oled.dir/DependInfo.cmake"
   "/home/car4/Desktop/CAR3/build/src/CMakeFiles/lane.dir/DependInfo.cmake"
   "/home/car4/Desktop/CAR3/build/src/CMakeFiles/sign.dir/DependInfo.cmake"
-  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/control.dir/DependInfo.cmake"
+  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/controller.dir/DependInfo.cmake"
   )
 
 # Fortran module output directory.

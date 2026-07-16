@@ -12,14 +12,6 @@ iostream
 opencv2/opencv.hpp
 -
 
-.././include/Control.h
-iostream
--
-vector
--
-opencv2/opencv.hpp
--
-
 .././include/Lane.h
 iostream
 -
@@ -36,6 +28,14 @@ opencv2/opencv.hpp
 NvInfer.h
 -
 cuda_runtime_api.h
+-
+
+.././include/LaneController.h
+opencv2/opencv.hpp
+-
+cstdint
+-
+vector
 -
 
 .././include/Motor.h
@@ -123,8 +123,8 @@ Motor.h
 /home/car4/Desktop/CAR3/Motor.h
 Lane.h
 /home/car4/Desktop/CAR3/Lane.h
-Control.h
-/home/car4/Desktop/CAR3/Control.h
+LaneController.h
+/home/car4/Desktop/CAR3/LaneController.h
 Sign.h
 /home/car4/Desktop/CAR3/Sign.h
 sstream

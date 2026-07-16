@@ -53,7 +53,7 @@ set(CMAKE_MAKEFILE_PRODUCTS
 # Dependency information for all targets:
 set(CMAKE_DEPEND_INFO_FILES
   "CMakeFiles/main.dir/DependInfo.cmake"
-  "src/CMakeFiles/control.dir/DependInfo.cmake"
+  "src/CMakeFiles/controller.dir/DependInfo.cmake"
   "src/CMakeFiles/motor.dir/DependInfo.cmake"
   "src/CMakeFiles/lane.dir/DependInfo.cmake"
   "src/CMakeFiles/servo.dir/DependInfo.cmake"
