@@ -1,10 +1,12 @@
-#include "Sign.h"
-#include "TRTShared.h"
+#include "perception/SignPerception.h"
+#include "perception/TRTShared.h"
 
 #include <chrono>
 #include <iomanip>
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iostream>
 #include <numeric>
@@ -269,7 +271,10 @@ SignDetector::~SignDetector()
     runtime = nullptr;
 }
 
-std::vector<Detection> SignDetector::detect(cv::Mat& frame)
+std::vector<Detection> SignDetector::detect(
+    const cv::Mat& frame,
+    cv::Mat* annotated_frame
+)
 {
     using Clock = std::chrono::high_resolution_clock;
 
@@ -332,7 +337,7 @@ std::vector<Detection> SignDetector::detect(cv::Mat& frame)
     const auto postprocess_start = Clock::now();
 
     std::vector<Detection> detections =
-        postprocessAndDraw(frame, host_output);
+        postprocessAndDraw(frame, host_output, annotated_frame);
 
     const auto postprocess_end = Clock::now();
     const auto total_end = Clock::now();
@@ -371,8 +376,9 @@ std::vector<Detection> SignDetector::detect(cv::Mat& frame)
 }
 
 std::vector<Detection> SignDetector::postprocessAndDraw(
-    cv::Mat& frame,
-    const float* object_data
+    const cv::Mat& frame,
+    const float* object_data,
+    cv::Mat* annotated_frame
 )
 {
     std::vector<cv::Rect> candidate_boxes;
@@ -547,6 +553,27 @@ std::vector<Detection> SignDetector::postprocessAndDraw(
         }
     );
 
+    cv::Mat* draw_frame = nullptr;
+    if (annotated_frame != nullptr)
+    {
+        if (annotated_frame->empty() ||
+            annotated_frame->size() != frame.size() ||
+            annotated_frame->type() != frame.type())
+        {
+            *annotated_frame = frame.clone();
+        }
+        else
+        {
+            frame.copyTo(*annotated_frame);
+        }
+        draw_frame = annotated_frame;
+    }
+
+    if (draw_frame == nullptr)
+    {
+        return final_results;
+    }
+
     for (const Detection& detection : final_results)
     {
         if (detection.class_id < 0 ||
@@ -563,7 +590,7 @@ std::vector<Detection> SignDetector::postprocessAndDraw(
             ];
 
         cv::rectangle(
-            frame,
+            *draw_frame,
             detection.bbox,
             color,
             2,
@@ -610,7 +637,7 @@ std::vector<Detection> SignDetector::postprocessAndDraw(
         /*
          * Nếu hết chỗ phía dưới thì đặt phía trên.
          */
-        if (text_y + baseline + padding >= frame.rows)
+        if (text_y + baseline + padding >= draw_frame->rows)
         {
             text_y = std::max(
                 text_size.height + padding,
@@ -623,7 +650,7 @@ std::vector<Detection> SignDetector::postprocessAndDraw(
             0,
             std::max(
                 0,
-                frame.cols -
+                draw_frame->cols -
                 text_size.width -
                 padding * 2
             )
@@ -635,17 +662,17 @@ std::vector<Detection> SignDetector::postprocessAndDraw(
         );
 
         const int background_bottom = std::min(
-            frame.rows - 1,
+            draw_frame->rows - 1,
             text_y + baseline + padding
         );
 
         const int background_right = std::min(
-            frame.cols - 1,
+            draw_frame->cols - 1,
             text_x + text_size.width + padding * 2
         );
 
         cv::rectangle(
-            frame,
+            *draw_frame,
             cv::Point(text_x, background_top),
             cv::Point(background_right, background_bottom),
             color,
@@ -653,7 +680,7 @@ std::vector<Detection> SignDetector::postprocessAndDraw(
         );
 
         cv::putText(
-            frame,
+            *draw_frame,
             label,
             cv::Point(text_x + padding, text_y),
             cv::FONT_HERSHEY_SIMPLEX,

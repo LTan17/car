@@ -1,4 +1,4 @@
-#include "Camera.h"
+#include "hardware/Camera.h"
 
 std::string TAG = "[My_Camera]";
 

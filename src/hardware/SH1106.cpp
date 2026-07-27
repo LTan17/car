@@ -25,7 +25,11 @@ SOFTWARE.
 Credits for parts of this code go to Daniel Eichhorn, Mike Rankin, and Neptune2. Thank you so much for sharing!
 */
 
-#include "SH1106.h"
+#include "hardware/SH1106.h"
+#include "common/Logger.h"
+
+#include <cerrno>
+#include <cstring>
 
 SH1106::~SH1106()
 {
@@ -35,8 +39,16 @@ SH1106::~SH1106()
 bool SH1106::Init()
 {
   _device = open("/dev/i2c-1", O_RDWR);
-  if (ioctl(_device, I2C_SLAVE, myI2cAddress) != 0)
+  if (_device < 0)
+  {
+    common::Logger::Error("SH1106", "open", std::strerror(errno));
     return false;
+  }
+  if (ioctl(_device, I2C_SLAVE, myI2cAddress) != 0)
+  {
+    common::Logger::Error("SH1106", "ioctl", std::strerror(errno));
+    return false;
+  }
   sendInitCommands();
   resetDisplay();
   return true;

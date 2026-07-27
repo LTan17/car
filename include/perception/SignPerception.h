@@ -20,7 +20,8 @@ public:
     explicit SignDetector(const std::string& engine_path);
     ~SignDetector();
 
-    std::vector<Detection> detect(cv::Mat& frame);
+    std::vector<Detection> detect(const cv::Mat& frame,
+                                  cv::Mat* annotated_frame = nullptr);
 
 private:
     nvinfer1::IRuntime* runtime{nullptr};
@@ -92,7 +93,8 @@ private:
     };
 
     std::vector<Detection> postprocessAndDraw(
-        cv::Mat& frame,
-        const float* object_data
+        const cv::Mat& frame,
+        const float* object_data,
+        cv::Mat* annotated_frame
     );
 };

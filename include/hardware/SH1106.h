@@ -2,7 +2,7 @@
 #define SH1106_H_
 
 #include <iostream>
-#include "SH1106Fonts.h"
+#include "hardware/SH1106Fonts.h"
 #include <sys/ioctl.h>
 #include <unistd.h>
 #include <fcntl.h>
