@@ -41,7 +41,7 @@ void ServoThread(Servo &_servo)
   while (start_flag)
   {
     local_angle = global_angle;
-    _servo.SetAngle(-local_angle);
+    _servo.SetAngle(local_angle);
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
   }
   _servo.SetAngle(0);
@@ -362,8 +362,8 @@ void DisplayAndInputThread(Motor &_motor)
     default:
       break;
     }
-    global_speed = local_speed;
-    global_angle = local_angle;
+    // global_speed = local_speed;
+    // global_angle = local_angle;
   }
   cv::destroyAllWindows();
 }
@@ -435,8 +435,8 @@ int main()
   _config.cruiseSpeedCms = 7.0f;
   _config.lostLaneSpeedCms = 3.5f;
   _config.maxSteeringDeg = 50;
-  _config.steeringDivisor = 2.3f;   // Giữ độ nhạy từ Python.
-  _config.angleEmaAlpha = 0.70f;    // Tăng lên nếu servo còn rung.
+  _config.steeringDivisor = 1.1f;
+  _config.angleEmaAlpha = 0.30f;    // Tăng lên nếu servo còn rung.
   _config.centerEmaAlpha = 0.55f;
   _config.maxAngleStepDeg = 7.0f;
   _config.lostFramesBeforeStop = 3;
