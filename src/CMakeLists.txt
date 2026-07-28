@@ -39,7 +39,7 @@ target_include_directories(app_core PUBLIC ../include ${OpenCV_INCLUDE_DIRS})
 
 target_link_libraries(hardware PUBLIC common ${OpenCV_LIBS} i2c)
 target_link_libraries(sensor PUBLIC common)
-target_link_libraries(perception PUBLIC common ${OpenCV_LIBS} ${CUDA_LIBRARIES})
+target_link_libraries(perception PUBLIC common ${OpenCV_LIBS} ${CUDA_LIBRARIES} nvinfer nvinfer_plugin)
 target_link_libraries(control PUBLIC common ${OpenCV_LIBS})
 target_link_libraries(app_core PUBLIC
     common

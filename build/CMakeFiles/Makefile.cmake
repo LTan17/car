@@ -53,11 +53,10 @@ set(CMAKE_MAKEFILE_PRODUCTS
 # Dependency information for all targets:
 set(CMAKE_DEPEND_INFO_FILES
   "CMakeFiles/main.dir/DependInfo.cmake"
-  "src/CMakeFiles/controller.dir/DependInfo.cmake"
-  "src/CMakeFiles/motor.dir/DependInfo.cmake"
-  "src/CMakeFiles/lane.dir/DependInfo.cmake"
-  "src/CMakeFiles/servo.dir/DependInfo.cmake"
-  "src/CMakeFiles/camera.dir/DependInfo.cmake"
-  "src/CMakeFiles/sign.dir/DependInfo.cmake"
-  "src/CMakeFiles/oled.dir/DependInfo.cmake"
+  "src/CMakeFiles/hardware.dir/DependInfo.cmake"
+  "src/CMakeFiles/app_core.dir/DependInfo.cmake"
+  "src/CMakeFiles/common.dir/DependInfo.cmake"
+  "src/CMakeFiles/sensor.dir/DependInfo.cmake"
+  "src/CMakeFiles/perception.dir/DependInfo.cmake"
+  "src/CMakeFiles/control.dir/DependInfo.cmake"
   )

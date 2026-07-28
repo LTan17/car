@@ -102,13 +102,13 @@ namespace app
             }
         }
 
-        bno055_ = std::make_unique<BNO055>();
-        if (!bno055_->initialize())
-        {
-            common::Logger::Fatal("BNO055", "init", bno055_->lastError());
-            SafeStopHardware();
-            return false;
-        }
+        // bno055_ = std::make_unique<BNO055>();
+        // if (!bno055_->initialize())
+        // {
+        //     common::Logger::Fatal("BNO055", "init", bno055_->lastError());
+        //     SafeStopHardware();
+        //     return false;
+        // }
 
         camera_ = std::make_unique<Camera>(config_.cameraPipeline);
         if (!camera_->Init())
@@ -173,7 +173,7 @@ namespace app
             {
                 StartThread(&App::UIThread, "UIThread");
             }
-            StartThread(&App::SensorThread, "SensorThread");
+            // StartThread(&App::SensorThread, "SensorThread");
             StartThread(&App::CameraThread, "CameraThread");
             StartThread(&App::LaneThread, "LaneThread");
             StartThread(&App::SignThread, "SignThread");

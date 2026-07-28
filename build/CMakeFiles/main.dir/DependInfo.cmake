@@ -10,6 +10,7 @@ set(CMAKE_CXX_COMPILER_ID "GNU")
 
 # The include file search paths:
 set(CMAKE_CXX_TARGET_INCLUDE_PATH
+  "/usr/local/cuda-10.2/targets/aarch64-linux/include"
   ".././include"
   "../src/../include"
   "/usr/include/opencv4"
@@ -18,13 +19,12 @@ set(CMAKE_CXX_TARGET_INCLUDE_PATH
 
 # Targets to which this target links.
 set(CMAKE_TARGET_LINKED_INFO_FILES
-  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/camera.dir/DependInfo.cmake"
-  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/motor.dir/DependInfo.cmake"
-  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/servo.dir/DependInfo.cmake"
-  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/oled.dir/DependInfo.cmake"
-  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/lane.dir/DependInfo.cmake"
-  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/sign.dir/DependInfo.cmake"
-  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/controller.dir/DependInfo.cmake"
+  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/app_core.dir/DependInfo.cmake"
+  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/hardware.dir/DependInfo.cmake"
+  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/sensor.dir/DependInfo.cmake"
+  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/perception.dir/DependInfo.cmake"
+  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/control.dir/DependInfo.cmake"
+  "/home/car4/Desktop/CAR3/build/src/CMakeFiles/common.dir/DependInfo.cmake"
   )
 
 # Fortran module output directory.

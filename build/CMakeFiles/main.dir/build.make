@@ -90,15 +90,14 @@ main_EXTERNAL_OBJECTS =
 
 main: CMakeFiles/main.dir/main.cpp.o
 main: CMakeFiles/main.dir/build.make
-main: src/libcamera.a
-main: src/libmotor.a
-main: src/libservo.a
-main: src/liboled.a
-main: src/liblane.a
-main: src/libsign.a
-main: src/libcontroller.a
+main: src/libapp_core.a
+main: src/libhardware.a
+main: src/libsensor.a
+main: src/libperception.a
 main: /usr/local/cuda/lib64/libcudart_static.a
 main: /usr/lib/aarch64-linux-gnu/librt.so
+main: src/libcontrol.a
+main: src/libcommon.a
 main: /usr/lib/aarch64-linux-gnu/libopencv_dnn.so.4.1.1
 main: /usr/lib/aarch64-linux-gnu/libopencv_gapi.so.4.1.1
 main: /usr/lib/aarch64-linux-gnu/libopencv_highgui.so.4.1.1

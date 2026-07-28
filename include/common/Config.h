@@ -35,7 +35,7 @@ namespace common
         std::chrono::milliseconds systemMonitorPeriod{5000};
 
         int cameraMaxConsecutiveFailures = 10;
-        int actuatorMaxRetries = 3;
+        int actuatorMaxRetries = 1;
 
         float safeSpeedCms = 0.0f;
         int safeSteeringDeg = 0;

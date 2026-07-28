@@ -1,5 +1,7 @@
 file(REMOVE_RECURSE
-  "CMakeFiles/control.dir/Control.cpp.o"
+  "CMakeFiles/control.dir/control/LaneController.cpp.o"
+  "CMakeFiles/control.dir/control/ManeuverController.cpp.o"
+  "CMakeFiles/control.dir/control/VehicleController.cpp.o"
   "libcontrol.pdb"
   "libcontrol.a"
 )
