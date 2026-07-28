@@ -9,3 +9,13 @@
 /home/car4/Desktop/CAR3/build/src/CMakeFiles/sensor.dir
 /home/car4/Desktop/CAR3/build/src/CMakeFiles/perception.dir
 /home/car4/Desktop/CAR3/build/src/CMakeFiles/control.dir
+/home/car4/Desktop/CAR3/build/tests/CMakeFiles/edit_cache.dir
+/home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_lane_sign_infer.dir
+/home/car4/Desktop/CAR3/build/tests/CMakeFiles/rebuild_cache.dir
+/home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_camera.dir
+/home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_servo.dir
+/home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_motor.dir
+/home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_bno055.dir
+/home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_lane_infer.dir
+/home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_sign_infer.dir
+/home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_oled.dir

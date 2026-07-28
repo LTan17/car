@@ -116,13 +116,13 @@ CMakeFiles/main.dir/main.cpp.o: /usr/include/opencv4/opencv2/video.hpp
 CMakeFiles/main.dir/main.cpp.o: /usr/include/opencv4/opencv2/video/background_segm.hpp
 CMakeFiles/main.dir/main.cpp.o: /usr/include/opencv4/opencv2/video/tracking.hpp
 CMakeFiles/main.dir/main.cpp.o: /usr/include/opencv4/opencv2/videoio.hpp
-CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/builtin_types.h
-CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/crt/host_defines.h
-CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/cuda_device_runtime_api.h
-CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/cuda_runtime_api.h
-CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/device_types.h
-CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/driver_types.h
-CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/surface_types.h
-CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/texture_types.h
-CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/vector_types.h
+CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda/include/builtin_types.h
+CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda/include/crt/host_defines.h
+CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda/include/cuda_device_runtime_api.h
+CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda/include/cuda_runtime_api.h
+CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda/include/device_types.h
+CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda/include/driver_types.h
+CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda/include/surface_types.h
+CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda/include/texture_types.h
+CMakeFiles/main.dir/main.cpp.o: /usr/local/cuda/include/vector_types.h
 

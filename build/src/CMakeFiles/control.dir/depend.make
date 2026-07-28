@@ -204,15 +204,15 @@ src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/include/opencv
 src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/include/opencv4/opencv2/video/background_segm.hpp
 src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/include/opencv4/opencv2/video/tracking.hpp
 src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/include/opencv4/opencv2/videoio.hpp
-src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/builtin_types.h
-src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/crt/host_defines.h
-src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/cuda_device_runtime_api.h
-src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/cuda_runtime_api.h
-src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/device_types.h
-src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/driver_types.h
-src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/surface_types.h
-src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/texture_types.h
-src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/vector_types.h
+src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda/include/builtin_types.h
+src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda/include/crt/host_defines.h
+src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda/include/cuda_device_runtime_api.h
+src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda/include/cuda_runtime_api.h
+src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda/include/device_types.h
+src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda/include/driver_types.h
+src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda/include/surface_types.h
+src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda/include/texture_types.h
+src/CMakeFiles/control.dir/control/ManeuverController.cpp.o: /usr/local/cuda/include/vector_types.h
 
 src/CMakeFiles/control.dir/control/VehicleController.cpp.o: ../src/../include/common/Config.h
 src/CMakeFiles/control.dir/control/VehicleController.cpp.o: ../src/../include/common/SharedChannels.h
@@ -320,13 +320,13 @@ src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/include/opencv4
 src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/include/opencv4/opencv2/video/background_segm.hpp
 src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/include/opencv4/opencv2/video/tracking.hpp
 src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/include/opencv4/opencv2/videoio.hpp
-src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/builtin_types.h
-src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/crt/host_defines.h
-src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/cuda_device_runtime_api.h
-src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/cuda_runtime_api.h
-src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/device_types.h
-src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/driver_types.h
-src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/surface_types.h
-src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/texture_types.h
-src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda-10.2/targets/aarch64-linux/include/vector_types.h
+src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda/include/builtin_types.h
+src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda/include/crt/host_defines.h
+src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda/include/cuda_device_runtime_api.h
+src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda/include/cuda_runtime_api.h
+src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda/include/device_types.h
+src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda/include/driver_types.h
+src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda/include/surface_types.h
+src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda/include/texture_types.h
+src/CMakeFiles/control.dir/control/VehicleController.cpp.o: /usr/local/cuda/include/vector_types.h
 

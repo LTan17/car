@@ -34,7 +34,7 @@ target_include_directories(common PUBLIC ../include)
 target_include_directories(hardware PUBLIC ../include ${OpenCV_INCLUDE_DIRS})
 target_include_directories(sensor PUBLIC ../include)
 target_include_directories(perception PUBLIC ../include ${OpenCV_INCLUDE_DIRS} ${CUDA_INCLUDE_DIRS})
-target_include_directories(control PUBLIC ../include ${OpenCV_INCLUDE_DIRS})
+target_include_directories(control PUBLIC ../include ${OpenCV_INCLUDE_DIRS} ${CUDA_INCLUDE_DIRS})
 target_include_directories(app_core PUBLIC ../include ${OpenCV_INCLUDE_DIRS})
 
 target_link_libraries(hardware PUBLIC common ${OpenCV_LIBS} i2c)

@@ -10,7 +10,6 @@ set(CMAKE_CXX_COMPILER_ID "GNU")
 
 # The include file search paths:
 set(CMAKE_CXX_TARGET_INCLUDE_PATH
-  "/usr/local/cuda-10.2/targets/aarch64-linux/include"
   ".././include"
   "../src/../include"
   "/usr/include/opencv4"

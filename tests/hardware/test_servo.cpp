@@ -10,7 +10,7 @@ void SetAndWait(Servo& servo, int angle)
 {
     std::cout << "Servo angle " << angle << "\n";
     servo.SetAngle(static_cast<int16_t>(angle));
-    std::this_thread::sleep_for(std::chrono::milliseconds(800));
+    std::this_thread::sleep_for(std::chrono::milliseconds(2000));
 }
 } // namespace
 

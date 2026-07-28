@@ -29,8 +29,6 @@ mutex
 ../src/../include/common/Types.h
 perception/SignPerception.h
 ../src/../include/common/perception/SignPerception.h
-chrono
--
 cstdint
 -
 opencv2/opencv.hpp
@@ -93,8 +91,6 @@ string
 /home/car4/Desktop/CAR3/src/control/ManeuverController.cpp
 control/ManeuverController.h
 /home/car4/Desktop/CAR3/src/control/control/ManeuverController.h
-chrono
--
 
 /home/car4/Desktop/CAR3/src/control/VehicleController.cpp
 control/VehicleController.h
@@ -1136,57 +1132,57 @@ opencv2/imgproc.hpp
 opencv2/core.hpp
 /usr/include/opencv4/opencv2/opencv2/core.hpp
 
-/usr/local/cuda-10.2/targets/aarch64-linux/include/builtin_types.h
+/usr/local/cuda/include/builtin_types.h
 device_types.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/device_types.h
+/usr/local/cuda/include/device_types.h
 driver_types.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/driver_types.h
+/usr/local/cuda/include/driver_types.h
 surface_types.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/surface_types.h
+/usr/local/cuda/include/surface_types.h
 texture_types.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/texture_types.h
+/usr/local/cuda/include/texture_types.h
 vector_types.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/vector_types.h
+/usr/local/cuda/include/vector_types.h
 
-/usr/local/cuda-10.2/targets/aarch64-linux/include/crt/host_defines.h
+/usr/local/cuda/include/crt/host_defines.h
 
-/usr/local/cuda-10.2/targets/aarch64-linux/include/cuda_device_runtime_api.h
+/usr/local/cuda/include/cuda_device_runtime_api.h
 driver_types.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/driver_types.h
+/usr/local/cuda/include/driver_types.h
 crt/host_defines.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/crt/host_defines.h
+/usr/local/cuda/include/crt/host_defines.h
 
-/usr/local/cuda-10.2/targets/aarch64-linux/include/cuda_runtime_api.h
+/usr/local/cuda/include/cuda_runtime_api.h
 crt/host_defines.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/crt/host_defines.h
+/usr/local/cuda/include/crt/host_defines.h
 builtin_types.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/builtin_types.h
+/usr/local/cuda/include/builtin_types.h
 cuda_device_runtime_api.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/cuda_device_runtime_api.h
+/usr/local/cuda/include/cuda_device_runtime_api.h
 
-/usr/local/cuda-10.2/targets/aarch64-linux/include/device_types.h
+/usr/local/cuda/include/device_types.h
 crt/host_defines.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/crt/host_defines.h
+/usr/local/cuda/include/crt/host_defines.h
 
-/usr/local/cuda-10.2/targets/aarch64-linux/include/driver_types.h
+/usr/local/cuda/include/driver_types.h
 crt/host_defines.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/crt/host_defines.h
+/usr/local/cuda/include/crt/host_defines.h
 vector_types.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/vector_types.h
+/usr/local/cuda/include/vector_types.h
 limits.h
 -
 stddef.h
 -
 
-/usr/local/cuda-10.2/targets/aarch64-linux/include/surface_types.h
+/usr/local/cuda/include/surface_types.h
 driver_types.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/driver_types.h
+/usr/local/cuda/include/driver_types.h
 
-/usr/local/cuda-10.2/targets/aarch64-linux/include/texture_types.h
+/usr/local/cuda/include/texture_types.h
 driver_types.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/driver_types.h
+/usr/local/cuda/include/driver_types.h
 
-/usr/local/cuda-10.2/targets/aarch64-linux/include/vector_types.h
+/usr/local/cuda/include/vector_types.h
 crt/host_defines.h
-/usr/local/cuda-10.2/targets/aarch64-linux/include/crt/host_defines.h
+/usr/local/cuda/include/crt/host_defines.h
 
