@@ -1,0 +1,23 @@
+add_executable(test_camera hardware/test_camera.cpp)
+target_link_libraries(test_camera PRIVATE hardware)
+
+add_executable(test_motor hardware/test_motor.cpp)
+target_link_libraries(test_motor PRIVATE hardware)
+
+add_executable(test_servo hardware/test_servo.cpp)
+target_link_libraries(test_servo PRIVATE hardware)
+
+add_executable(test_bno055 hardware/test_bno055.cpp)
+target_link_libraries(test_bno055 PRIVATE sensor)
+
+add_executable(test_oled hardware/test_oled.cpp)
+target_link_libraries(test_oled PRIVATE hardware)
+
+add_executable(test_lane_infer perception/test_lane_infer.cpp)
+target_link_libraries(test_lane_infer PRIVATE hardware perception)
+
+add_executable(test_sign_infer perception/test_sign_infer.cpp)
+target_link_libraries(test_sign_infer PRIVATE hardware perception)
+
+add_executable(test_lane_sign_infer perception/test_lane_sign_infer.cpp)
+target_link_libraries(test_lane_sign_infer PRIVATE hardware perception control)

@@ -31,7 +31,9 @@ VehicleController::VehicleController(const common::Config& config)
 {
 }
 
-bool VehicleController::Tick(const common::LaneResult& lane,
+bool VehicleController::Tick(std::uint32_t laneVersion,
+                             const common::LaneResult& lane,
+                             std::uint32_t signVersion,
                              const common::SignResult& sign,
                              const common::BNO055Result&,
                              bool emergencyStop,
@@ -39,7 +41,6 @@ bool VehicleController::Tick(const common::LaneResult& lane,
                              cv::Mat* laneDebugImage)
 {
     common::ControlCommand next = lastCommand_;
-    next.timestamp = std::chrono::steady_clock::now();
 
     if (emergencyStop)
     {
@@ -51,11 +52,11 @@ bool VehicleController::Tick(const common::LaneResult& lane,
     {
         const bool newSign =
             !haveSignVersion_ ||
-            common::IsNewer(sign.version, lastSignVersion_);
+            common::IsNewer(signVersion, lastSignVersion_);
 
         if (newSign)
         {
-            lastSignVersion_ = sign.version;
+            lastSignVersion_ = signVersion;
             haveSignVersion_ = true;
 
             if (IsValidSign(sign))
@@ -81,14 +82,14 @@ bool VehicleController::Tick(const common::LaneResult& lane,
         {
             const bool newLane =
                 !haveLaneVersion_ ||
-                common::IsNewer(lane.version, lastLaneVersion_);
+                common::IsNewer(laneVersion, lastLaneVersion_);
 
             if (!newLane)
             {
                 return false;
             }
 
-            lastLaneVersion_ = lane.version;
+            lastLaneVersion_ = laneVersion;
             haveLaneVersion_ = true;
 
             behavior_ = common::BehaviorState::LaneFollowing;

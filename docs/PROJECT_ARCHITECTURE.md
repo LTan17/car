@@ -1,178 +1,175 @@
-# PROJECT_ARCHITECTURE_FINAL_V4.md
+﻿# PROJECT_ARCHITECTURE_FINAL_V4.md
 
-## 1. Phạm vi và quyết định đã chốt
+## 1. Pháº¡m vi vÃ  quyáº¿t Ä‘á»‹nh Ä‘Ã£ chá»‘t
 
-Project xe tự hành chạy C++ trên Jetson Nano, sử dụng:
+Project xe tá»± hÃ nh cháº¡y C++ trÃªn Jetson Nano, sá»­ dá»¥ng:
 
 - Camera CSI.
 - TensorRT Lane model.
 - TensorRT Sign model.
 - BNO055.
 - Motor qua UART.
-- Servo qua PCA9685/I²C.
-- OLED SH1106/I²C.
+- Servo qua PCA9685/IÂ²C.
+- OLED SH1106/IÂ²C.
 
-Các quyết định cố định:
+CÃ¡c quyáº¿t Ä‘á»‹nh cá»‘ Ä‘á»‹nh:
 
 ```text
 CameraThread:        50 Hz
 SensorThread/BNO:    50 Hz
 ControlThread:       50 Hz
-LaneThread:          chạy liên tục trên frame mới nhất
-SignThread:          infer xong, nghỉ 20 ms rồi lấy frame mới nhất
-ActuatorThread:      event-driven, không có watchdog
-SystemMonitorThread: mỗi 5 giây
-UIThread:            5–10 Hz
+LaneThread:          cháº¡y liÃªn tá»¥c trÃªn frame má»›i nháº¥t
+SignThread:          infer xong, nghá»‰ 20 ms rá»“i láº¥y frame má»›i nháº¥t
+ActuatorThread:      event-driven, khÃ´ng cÃ³ watchdog
+SystemMonitorThread: má»—i 5 giÃ¢y
+UIThread:            5â€“10 Hz
 ```
 
-Ưu tiên điều khiển:
+Æ¯u tiÃªn Ä‘iá»u khiá»ƒn:
 
 ```text
 EmergencyStop > Sign/Maneuver > LaneFollowing
 ```
 
-Chỉ `VehicleController` được tạo lệnh cuối cùng.
+Chá»‰ `VehicleController` Ä‘Æ°á»£c táº¡o lá»‡nh cuá»‘i cÃ¹ng.
 
 ---
 
-## 2. Cấu trúc thư mục
+## 2. Cáº¥u trÃºc thÆ° má»¥c
 
 ```text
 project/
-├── src/
-│   ├── hardware/
-│   │   ├── Camera.h/.cpp
-│   │   ├── I2CBus.h/.cpp
-│   │   ├── Motor.h/.cpp
-│   │   ├── Servo.h/.cpp
-│   │   └── SH1106.h/.cpp
-│   │
-│   ├── sensor/
-│   │   └── BNO055.h/.cpp
-│   │
-│   ├── perception/
-│   │   ├── LanePerception.h/.cpp
-│   │   └── SignPerception.h/.cpp
-│   │
-│   ├── control/
-│   │   ├── VehicleController.h/.cpp
-│   │   ├── LaneController.h/.cpp
-│   │   ├── ManeuverController.h/.cpp
-│   │   └── ControlTypes.h
-│   │
-│   ├── app/
-│   │   ├── App.h/.cpp
-│   │   ├── UI.h/.cpp
-│   │   └── SystemMonitor.h/.cpp
-│   │
-│   ├── common/
-│   │   ├── Config.h
-│   │   ├── Logger.h/.cpp
-│   │   ├── SharedChannels.h
-│   │   └── Types.h
-│   │
-│   └── main.cpp
-│
-├── model/
-│   ├── twin_v1.1.engine
-│   └── sign-yolov5n_v1.1.engine
-│
-├── docs/
-│   └── PROJECT_ARCHITECTURE_FINAL_V4.md
-│
-└── CMakeLists.txt
+â”œâ”€â”€ src/
+â”‚   â”œâ”€â”€ hardware/
+â”‚   â”‚   â”œâ”€â”€ Camera.h/.cpp
+â”‚   â”‚   â”œâ”€â”€ I2CBus.h/.cpp
+â”‚   â”‚   â”œâ”€â”€ Motor.h/.cpp
+â”‚   â”‚   â”œâ”€â”€ Servo.h/.cpp
+â”‚   â”‚   â””â”€â”€ SH1106.h/.cpp
+â”‚   â”‚
+â”‚   â”œâ”€â”€ sensor/
+â”‚   â”‚   â””â”€â”€ BNO055.h/.cpp
+â”‚   â”‚
+â”‚   â”œâ”€â”€ perception/
+â”‚   â”‚   â”œâ”€â”€ LanePerception.h/.cpp
+â”‚   â”‚   â””â”€â”€ SignPerception.h/.cpp
+â”‚   â”‚
+â”‚   â”œâ”€â”€ control/
+â”‚   â”‚   â”œâ”€â”€ VehicleController.h/.cpp
+â”‚   â”‚   â”œâ”€â”€ LaneController.h/.cpp
+â”‚   â”‚   â”œâ”€â”€ ManeuverController.h/.cpp
+â”‚   â”‚   â””â”€â”€ ControlTypes.h
+â”‚   â”‚
+â”‚   â”œâ”€â”€ app/
+â”‚   â”‚   â”œâ”€â”€ App.h/.cpp
+â”‚   â”‚   â”œâ”€â”€ UI.h/.cpp
+â”‚   â”‚   â””â”€â”€ SystemMonitor.h/.cpp
+â”‚   â”‚
+â”‚   â”œâ”€â”€ common/
+â”‚   â”‚   â”œâ”€â”€ Config.h
+â”‚   â”‚   â”œâ”€â”€ Logger.h/.cpp
+â”‚   â”‚   â”œâ”€â”€ SharedChannels.h
+â”‚   â”‚   â””â”€â”€ Types.h
+â”‚   â”‚
+â”‚   â””â”€â”€ main.cpp
+â”‚
+â”œâ”€â”€ model/
+â”‚   â”œâ”€â”€ twin_v1.1.engine
+â”‚   â””â”€â”€ sign-yolov5n_v1.1.engine
+â”‚
+â”œâ”€â”€ docs/
+â”‚   â””â”€â”€ PROJECT_ARCHITECTURE_FINAL_V4.md
+â”‚
+â””â”€â”€ CMakeLists.txt
 ```
 
-Không cần `Perception` base class vì Lane và Sign không có chung kiểu output và không cần gọi đa hình.
+KhÃ´ng cáº§n `Perception` base class vÃ¬ Lane vÃ  Sign khÃ´ng cÃ³ chung kiá»ƒu output vÃ  khÃ´ng cáº§n gá»i Ä‘a hÃ¬nh.
 
-Không tạo `CommonPreprocess` class riêng. Camera chỉ chuẩn bị frame chung; preprocess tensor nằm trong từng model.
+KhÃ´ng táº¡o `CommonPreprocess` class riÃªng. Camera chá»‰ chuáº©n bá»‹ frame chung; preprocess tensor náº±m trong tá»«ng model.
 
 ---
 
-## 3. Trách nhiệm chính
+## 3. TrÃ¡ch nhiá»‡m chÃ­nh
 
-| Thành phần | Trách nhiệm |
+| ThÃ nh pháº§n | TrÃ¡ch nhiá»‡m |
 |---|---|
-| `App` | Init, kiểm tra dependency, tạo thread, shutdown |
-| `Camera` | Mở pipeline và đọc frame |
-| `I2CBus` | Sở hữu bus I²C và mutex chung |
+| `App` | Init, kiá»ƒm tra dependency, táº¡o thread, shutdown |
+| `Camera` | Má»Ÿ pipeline vÃ  Ä‘á»c frame |
+| `I2CBus` | Sá»Ÿ há»¯u bus IÂ²C vÃ  mutex chung |
 | `LanePerception` | Lane preprocess, TensorRT inference, postprocess |
 | `SignPerception` | Sign preprocess, TensorRT inference, postprocess |
-| `VehicleController` | Giữ behavior state và chọn controller |
-| `LaneController` | Sinh command bám lane |
+| `VehicleController` | Giá»¯ behavior state vÃ  chá»n controller |
+| `LaneController` | Sinh command bÃ¡m lane |
 | `ManeuverController` | Sinh command maneuver theo time/yaw |
-| `ActuatorThread` | Thực thi Motor + Servo từ cùng một command |
-| `Logger` | Lọc theo `SetLevel()`, format và xuất log |
-| `SystemMonitor` | Đọc tegrastats mỗi 5 giây |
-| `UI` | Hiển thị trạng thái và SystemStats lên OLED |
+| `ActuatorThread` | Thá»±c thi Motor + Servo tá»« cÃ¹ng má»™t command |
+| `Logger` | Lá»c theo `SetLevel()`, format vÃ  xuáº¥t log |
+| `SystemMonitor` | Äá»c tegrastats má»—i 5 giÃ¢y |
+| `UI` | Hiá»ƒn thá»‹ tráº¡ng thÃ¡i vÃ  SystemStats lÃªn OLED |
 
 ---
 
-## 4. Kiểu dữ liệu và đơn vị
+## 4. Kiá»ƒu dá»¯ liá»‡u vÃ  Ä‘Æ¡n vá»‹
 
 ### 4.1 Frame
 
 ```text
 Frame {
-    image: BGR uint8, 640×384
+    image: BGR uint8, 640Ã—384
     frameId
-    timestamp: steady_clock
+    // no timestamp in current implementation
 }
 ```
 
-Frame đã publish là bất biến.
+Frame Ä‘Ã£ publish lÃ  báº¥t biáº¿n.
 
 ### 4.2 LaneResult
 
 ```text
 LaneResult {
-    version
-    frameId
-    timestamp
-    valid
-    mask/payload
+    mask
 }
 ```
 
+LaneResult chi la payload mask. Version nam o LaneChannel de ControlThread biet co mask moi hay khong.
+### 4.3 SignResult
 ### 4.3 SignResult
 
 ```text
 SignResult {
-    version
-    frameId
-    timestamp
     detections
+    bestClassId
+    bestConfidence
+    bestBox
 }
 ```
 
-`SignResult` chỉ là output model. Việc có được dùng để chuyển behavior hay không do một hàm xác nhận riêng quyết định.
+SignResult chi la payload output model. Version nam o SignChannel de ControlThread biet co detection moi hay khong.
 
 ```text
 IsValidSign(SignResult) -> bool
 ```
 
-Nội dung hàm này được để trống để bổ sung sau.
+Noi dung ham nay se duoc bo sung/hard-code sau.
 
 ### 4.4 BNO055Result
 
 ```text
 BNO055Result {
-    version
-    timestamp
-    valid
     yawDeg
     pitchDeg
     rollDeg
 }
 ```
 
-Quy ước yaw:
+BNO055Result chi giu gia tri doc duoc. Version nam o SensorChannel.
+
+Quy uoc yaw:
 
 ```text
-0° <= yaw < 360°
+0 <= yaw < 360
 ```
 
-Khi tính chênh lệch yaw phải xử lý vòng 0°/360°.
+Khi tinh chenh lech yaw phai xu ly vong 0/360.
 
 ### 4.5 ControlCommand
 
@@ -180,34 +177,32 @@ Khi tính chênh lệch yaw phải xử lý vòng 0°/360°.
 ControlCommand {
     speedCmPerSec
     steeringDeg
-    version
-    timestamp
 }
 ```
 
-Quy ước:
+Quy Æ°á»›c:
 
 ```text
 speed:     cm/s
-steering:  độ
-steering > 0: rẽ phải
-steering < 0: rẽ trái
-steering = 0: đi thẳng
+steering:  Ä‘á»™
+steering > 0: ráº½ pháº£i
+steering < 0: ráº½ trÃ¡i
+steering = 0: Ä‘i tháº³ng
 ```
 
-Mọi timestamp phục vụ timeout và điều khiển dùng `steady_clock`.
+Má»i timestamp phá»¥c vá»¥ timeout vÃ  Ä‘iá»u khiá»ƒn dÃ¹ng `steady_clock`.
 
-### 4.6 So sánh ID/version có wrap-around
+### 4.6 So sÃ¡nh ID/version cÃ³ wrap-around
 
-`frameId` và các biến `version` dùng `uint32_t` và được phép quay về `0` sau `UINT32_MAX`.
+`frameId` vÃ  cÃ¡c biáº¿n `version` dÃ¹ng `uint32_t` vÃ  Ä‘Æ°á»£c phÃ©p quay vá» `0` sau `UINT32_MAX`.
 
-Không so sánh mới/cũ bằng:
+KhÃ´ng so sÃ¡nh má»›i/cÅ© báº±ng:
 
 ```text
 a > b
 ```
 
-Phải dùng phép so sánh wrap-aware tương đương:
+Pháº£i dÃ¹ng phÃ©p so sÃ¡nh wrap-aware tÆ°Æ¡ng Ä‘Æ°Æ¡ng:
 
 ```cpp
 bool IsNewer(uint32_t a, uint32_t b)
@@ -216,53 +211,53 @@ bool IsNewer(uint32_t a, uint32_t b)
 }
 ```
 
-Quy ước này hợp lệ khi khoảng cách giữa hai giá trị đang so sánh nhỏ hơn `2^31`, điều luôn đúng với pool 4 frame và các latest-result channel.
+Quy Æ°á»›c nÃ y há»£p lá»‡ khi khoáº£ng cÃ¡ch giá»¯a hai giÃ¡ trá»‹ Ä‘ang so sÃ¡nh nhá» hÆ¡n `2^31`, Ä‘iá»u luÃ´n Ä‘Ãºng vá»›i pool 4 frame vÃ  cÃ¡c latest-result channel.
 
-Khi tìm frame mới nhất hoặc cũ nhất trong pool cũng phải dùng cùng quy tắc wrap-aware, không dùng `std::max`, `std::min` hoặc so sánh số nguyên trực tiếp.
+Khi tÃ¬m frame má»›i nháº¥t hoáº·c cÅ© nháº¥t trong pool cÅ©ng pháº£i dÃ¹ng cÃ¹ng quy táº¯c wrap-aware, khÃ´ng dÃ¹ng `std::max`, `std::min` hoáº·c so sÃ¡nh sá»‘ nguyÃªn trá»±c tiáº¿p.
 
 ---
 
-## 5. Camera và quyền sở hữu frame
+## 5. Camera vÃ  quyá»n sá»Ÿ há»¯u frame
 
-### 5.1 Pipeline đầu vào
+### 5.1 Pipeline Ä‘áº§u vÃ o
 
-Pipeline camera hiện tại đã xuất:
+Pipeline camera hiá»‡n táº¡i Ä‘Ã£ xuáº¥t:
 
 ```text
-640×384
+640Ã—384
 BGR
 appsink drop=true
 max-buffers=1
 ```
 
-`CameraThread` chạy mục tiêu 50 Hz.
+`CameraThread` cháº¡y má»¥c tiÃªu 50 Hz.
 
-Camera chỉ làm:
+Camera chá»‰ lÃ m:
 
 ```text
-chọn slot Free cũ nhất
+chá»n slot Free cÅ© nháº¥t
 reserve slot cho Camera
-capture trực tiếp vào slot
-kiểm tra frame hợp lệ
-gắn frameId
-gắn timestamp
-trả slot về Free
-notify LaneThread và SignThread
+capture trá»±c tiáº¿p vÃ o slot
+kiá»ƒm tra frame há»£p lá»‡
+gáº¯n frameId
+gáº¯n timestamp
+tráº£ slot vá» Free
+notify LaneThread vÃ  SignThread
 ```
 
-Camera không làm BGR→RGB, normalize hoặc chuyển CHW.
+Camera khÃ´ng lÃ m BGRâ†’RGB, normalize hoáº·c chuyá»ƒn CHW.
 
-Lý do: Camera chạy 50 Hz nhưng model chỉ sử dụng một phần frame. Làm preprocess tensor cho mọi frame camera sẽ lãng phí.
+LÃ½ do: Camera cháº¡y 50 Hz nhÆ°ng model chá»‰ sá»­ dá»¥ng má»™t pháº§n frame. LÃ m preprocess tensor cho má»i frame camera sáº½ lÃ£ng phÃ­.
 
-### 5.2 Pool cố định 4 frame
+### 5.2 Pool cá»‘ Ä‘á»‹nh 4 frame
 
-Dùng đúng 4 slot ảnh được cấp phát trước:
+DÃ¹ng Ä‘Ãºng 4 slot áº£nh Ä‘Æ°á»£c cáº¥p phÃ¡t trÆ°á»›c:
 
 ```text
 FramePool[4]
 ```
 
-Mỗi slot có một owner duy nhất:
+Má»—i slot cÃ³ má»™t owner duy nháº¥t:
 
 ```text
 Free
@@ -271,95 +266,95 @@ Lane
 Sign
 ```
 
-Không có trường hợp Lane và Sign cùng giữ một slot.
+KhÃ´ng cÃ³ trÆ°á»ng há»£p Lane vÃ  Sign cÃ¹ng giá»¯ má»™t slot.
 
-#### Lane chọn frame
+#### Lane chá»n frame
 
-Dưới `framePoolMutex`:
+DÆ°á»›i `framePoolMutex`:
 
 ```text
-1. Tìm slot Free có frameId mới nhất theo so sánh wrap-aware.
-2. Slot đó phải mới hơn lastLaneFrameId.
-3. Đổi owner: Free → Lane.
-4. Nhả mutex.
-5. Preprocess và infer ngoài mutex.
-6. Xử lý xong thì đổi owner: Lane → Free.
+1. TÃ¬m slot Free cÃ³ frameId má»›i nháº¥t theo so sÃ¡nh wrap-aware.
+2. Slot Ä‘Ã³ pháº£i má»›i hÆ¡n lastLaneFrameId.
+3. Äá»•i owner: Free â†’ Lane.
+4. Nháº£ mutex.
+5. Preprocess vÃ  infer ngoÃ i mutex.
+6. Xá»­ lÃ½ xong thÃ¬ Ä‘á»•i owner: Lane â†’ Free.
 ```
 
-Lane không cần kiểm tra “slot có đang do Lane giữ hay không”, vì chỉ có một LaneThread và nó đã thả slot cũ trước khi chọn lượt tiếp theo.
+Lane khÃ´ng cáº§n kiá»ƒm tra â€œslot cÃ³ Ä‘ang do Lane giá»¯ hay khÃ´ngâ€, vÃ¬ chá»‰ cÃ³ má»™t LaneThread vÃ  nÃ³ Ä‘Ã£ tháº£ slot cÅ© trÆ°á»›c khi chá»n lÆ°á»£t tiáº¿p theo.
 
-#### Sign chọn frame
+#### Sign chá»n frame
 
-Dưới `framePoolMutex`:
+DÆ°á»›i `framePoolMutex`:
 
 ```text
-1. Tìm slot Free có frameId mới nhất theo so sánh wrap-aware.
-2. Slot đó phải mới hơn lastSignFrameId.
-3. Đổi owner: Free → Sign.
-4. Nhả mutex.
-5. Preprocess và infer ngoài mutex.
-6. Xử lý xong thì đổi owner: Sign → Free.
+1. TÃ¬m slot Free cÃ³ frameId má»›i nháº¥t theo so sÃ¡nh wrap-aware.
+2. Slot Ä‘Ã³ pháº£i má»›i hÆ¡n lastSignFrameId.
+3. Äá»•i owner: Free â†’ Sign.
+4. Nháº£ mutex.
+5. Preprocess vÃ  infer ngoÃ i mutex.
+6. Xá»­ lÃ½ xong thÃ¬ Ä‘á»•i owner: Sign â†’ Free.
 ```
 
-Vì Lane hoặc Sign đổi owner ngay trong cùng critical section chọn slot, hai model không thể chọn cùng một frame.
+VÃ¬ Lane hoáº·c Sign Ä‘á»•i owner ngay trong cÃ¹ng critical section chá»n slot, hai model khÃ´ng thá»ƒ chá»n cÃ¹ng má»™t frame.
 
-#### Camera chọn slot
+#### Camera chá»n slot
 
-Dưới `framePoolMutex`:
+DÆ°á»›i `framePoolMutex`:
 
 ```text
-1. Chỉ xét slot Free.
-2. Trong các slot Free hợp lệ, chọn slot có frameId cũ nhất theo so sánh wrap-aware.
-3. Nếu có slot chưa từng ghi (`valid = false`) thì ưu tiên slot đó.
-4. Đổi owner: Free → Camera.
-5. Nhả mutex.
-6. Camera ghi ảnh vào slot.
-7. Gắn frameId và timestamp mới.
-8. Đổi owner: Camera → Free.
+1. Chá»‰ xÃ©t slot Free.
+2. Trong cÃ¡c slot Free há»£p lá»‡, chá»n slot cÃ³ frameId cÅ© nháº¥t theo so sÃ¡nh wrap-aware.
+3. Náº¿u cÃ³ slot chÆ°a tá»«ng ghi (`valid = false`) thÃ¬ Æ°u tiÃªn slot Ä‘Ã³.
+4. Äá»•i owner: Free â†’ Camera.
+5. Nháº£ mutex.
+6. Camera ghi áº£nh vÃ o slot.
+7. Gáº¯n frameId vÃ  timestamp má»›i.
+8. Äá»•i owner: Camera â†’ Free.
 9. Notify frameCv.
 ```
 
-Camera không giữ mutex trong lúc `VideoCapture::read()`.
+Camera khÃ´ng giá»¯ mutex trong lÃºc `VideoCapture::read()`.
 
-Với 4 slot và chỉ hai consumer:
+Vá»›i 4 slot vÃ  chá»‰ hai consumer:
 
 ```text
-tối đa 1 slot do Lane giữ
-tối đa 1 slot do Sign giữ
-tối đa 1 slot do Camera đang ghi
+tá»‘i Ä‘a 1 slot do Lane giá»¯
+tá»‘i Ä‘a 1 slot do Sign giá»¯
+tá»‘i Ä‘a 1 slot do Camera Ä‘ang ghi
 ```
 
-Do đó theo đúng invariant luôn còn ít nhất một slot `Free`. Pool không phải queue; frame cũ không bắt buộc phải được xử lý.
+Do Ä‘Ã³ theo Ä‘Ãºng invariant luÃ´n cÃ²n Ã­t nháº¥t má»™t slot `Free`. Pool khÃ´ng pháº£i queue; frame cÅ© khÃ´ng báº¯t buá»™c pháº£i Ä‘Æ°á»£c xá»­ lÃ½.
 
-#### Không xử lý lại cùng frame
+#### KhÃ´ng xá»­ lÃ½ láº¡i cÃ¹ng frame
 
-Mỗi model giữ ID gần nhất đã xử lý:
+Má»—i model giá»¯ ID gáº§n nháº¥t Ä‘Ã£ xá»­ lÃ½:
 
 ```text
 lastLaneFrameId
 lastSignFrameId
 ```
 
-Nếu frame mới nhất đang `Free` chính là frame model đó vừa infer xong, hoặc không có frame nào mới hơn:
+Náº¿u frame má»›i nháº¥t Ä‘ang `Free` chÃ­nh lÃ  frame model Ä‘Ã³ vá»«a infer xong, hoáº·c khÃ´ng cÃ³ frame nÃ o má»›i hÆ¡n:
 
 ```text
-không infer lại
-ngủ 20 ms
-sau đó kiểm tra pool lại
+khÃ´ng infer láº¡i
+ngá»§ 20 ms
+sau Ä‘Ã³ kiá»ƒm tra pool láº¡i
 ```
 
-Riêng Sign vẫn giữ chính sách đã chốt: sau mỗi lần infer phải nghỉ tối thiểu 20 ms trước lần infer tiếp theo.
+RiÃªng Sign váº«n giá»¯ chÃ­nh sÃ¡ch Ä‘Ã£ chá»‘t: sau má»—i láº§n infer pháº£i nghá»‰ tá»‘i thiá»ƒu 20 ms trÆ°á»›c láº§n infer tiáº¿p theo.
 
-Mục tiêu:
+Má»¥c tiÃªu:
 
 ```text
-không clone ảnh cho Lane hoặc Sign
-không ghi đè slot đang được sử dụng
-Lane và Sign không infer cùng một frame
-không infer lặp lại frame cũ
-không queue ảnh
-không cấp phát cv::Mat liên tục
-độ trễ thấp
+khÃ´ng clone áº£nh cho Lane hoáº·c Sign
+khÃ´ng ghi Ä‘Ã¨ slot Ä‘ang Ä‘Æ°á»£c sá»­ dá»¥ng
+Lane vÃ  Sign khÃ´ng infer cÃ¹ng má»™t frame
+khÃ´ng infer láº·p láº¡i frame cÅ©
+khÃ´ng queue áº£nh
+khÃ´ng cáº¥p phÃ¡t cv::Mat liÃªn tá»¥c
+Ä‘á»™ trá»… tháº¥p
 ```
 
 ---
@@ -422,7 +417,7 @@ Phan dung chung chi la:
 camera pipeline dua anh ve 640x384 BGR
 validate frame
 frameId
-timestamp
+
 immutable publication
 ```
 
@@ -436,11 +431,11 @@ Khong co tensor preprocess chung giua Lane va Sign vi:
 
 ---
 
-## 7. TensorRT và CUDA
+## 7. TensorRT vÃ  CUDA
 
-Hai model được load một lần trong `App::Init()`.
+Hai model Ä‘Æ°á»£c load má»™t láº§n trong `App::Init()`.
 
-Mỗi model có riêng:
+Má»—i model cÃ³ riÃªng:
 
 ```text
 engine
@@ -452,134 +447,134 @@ preprocess buffer
 postprocess buffer
 ```
 
-TensorRT runtime có thể dùng chung qua `TRTShared`, nhưng:
+TensorRT runtime cÃ³ thá»ƒ dÃ¹ng chung qua `TRTShared`, nhÆ°ng:
 
-- không dùng chung context;
-- không dùng chung CUDA stream;
-- không dùng chung input/output buffer;
-- không destroy shared runtime trong destructor của Lane/Sign.
+- khÃ´ng dÃ¹ng chung context;
+- khÃ´ng dÃ¹ng chung CUDA stream;
+- khÃ´ng dÃ¹ng chung input/output buffer;
+- khÃ´ng destroy shared runtime trong destructor cá»§a Lane/Sign.
 
-Lane và Sign có thể infer đồng thời. FPS phải được đo lại khi hai model cùng chạy vì chúng dùng chung GPU và memory bandwidth.
+Lane vÃ  Sign cÃ³ thá»ƒ infer Ä‘á»“ng thá»i. FPS pháº£i Ä‘Æ°á»£c Ä‘o láº¡i khi hai model cÃ¹ng cháº¡y vÃ¬ chÃºng dÃ¹ng chung GPU vÃ  memory bandwidth.
 
 ---
 
 ## 8. Thread architecture
 
-### 8.1 CameraThread — 50 Hz
+### 8.1 CameraThread â€” 50 Hz
 
 ```text
-sleep_until chu kỳ 20 ms
+sleep_until chu ká»³ 20 ms
 reserve oldest Free slot: owner = Camera
-capture trực tiếp vào slot
+capture trá»±c tiáº¿p vÃ o slot
 validate
-tăng frameId theo uint32_t, cho phép wrap về 0
-gắn timestamp
+tÄƒng frameId theo uint32_t, cho phÃ©p wrap vá» 0
+gáº¯n timestamp
 owner = Free
 notify frameCv
 ```
 
-Camera không tạo queue và không ghi vào slot có owner khác `Free`.
+Camera khÃ´ng táº¡o queue vÃ  khÃ´ng ghi vÃ o slot cÃ³ owner khÃ¡c `Free`.
 
 ### 8.2 LaneThread
 
 ```text
 lock framePoolMutex
-tìm newest Free frame mới hơn lastLaneFrameId
-nếu có:
+tÃ¬m newest Free frame má»›i hÆ¡n lastLaneFrameId
+náº¿u cÃ³:
     owner = Lane
 unlock
 
 Lane preprocess
 Lane inference
 Lane postprocess
-publish LaneResult mới
+publish LaneResult má»›i
 
 lock framePoolMutex
 owner = Free
-lastLaneFrameId = frameId vừa xử lý
+lastLaneFrameId = frameId vá»«a xá»­ lÃ½
 unlock
 ```
 
-Nếu không có frame mới hơn `lastLaneFrameId`, Lane ngủ 20 ms rồi kiểm tra lại. Lane không infer lại cùng một frame.
+Náº¿u khÃ´ng cÃ³ frame má»›i hÆ¡n `lastLaneFrameId`, Lane ngá»§ 20 ms rá»“i kiá»ƒm tra láº¡i. Lane khÃ´ng infer láº¡i cÃ¹ng má»™t frame.
 
 ### 8.3 SignThread
 
 ```text
 lock framePoolMutex
-tìm newest Free frame mới hơn lastSignFrameId
-nếu có:
+tÃ¬m newest Free frame má»›i hÆ¡n lastSignFrameId
+náº¿u cÃ³:
     owner = Sign
 unlock
 
 Sign preprocess
 Sign inference
 Sign postprocess
-publish SignResult mới
+publish SignResult má»›i
 
 lock framePoolMutex
 owner = Free
-lastSignFrameId = frameId vừa xử lý
+lastSignFrameId = frameId vá»«a xá»­ lÃ½
 unlock
 
-nghỉ tối thiểu 20 ms
+nghá»‰ tá»‘i thiá»ƒu 20 ms
 ```
 
-Sau thời gian nghỉ, nếu vẫn không có frame mới hơn `lastSignFrameId`, Sign tiếp tục ngủ 20 ms và kiểm tra lại.
+Sau thá»i gian nghá»‰, náº¿u váº«n khÃ´ng cÃ³ frame má»›i hÆ¡n `lastSignFrameId`, Sign tiáº¿p tá»¥c ngá»§ 20 ms vÃ  kiá»ƒm tra láº¡i.
 
-Sign không phụ thuộc số lượt Lane. Chu kỳ nhỏ nhất:
+Sign khÃ´ng phá»¥ thuá»™c sá»‘ lÆ°á»£t Lane. Chu ká»³ nhá» nháº¥t:
 
 ```text
 sign period >= sign preprocess + inference + postprocess + 20 ms
 ```
 
-### 8.4 SensorThread — 50 Hz
+### 8.4 SensorThread â€” 50 Hz
 
 ```text
-mỗi 20 ms đọc BNO055
+má»—i 20 ms Ä‘á»c BNO055
 publish BNO055Result
 ```
 
-### 8.5 ControlThread — cố định 50 Hz
+### 8.5 ControlThread â€” cá»‘ Ä‘á»‹nh 50 Hz
 
-Control chạy mỗi 20 ms bằng `sleep_until()`.
+Control cháº¡y má»—i 20 ms báº±ng `sleep_until()`.
 
-Mỗi tick:
+Má»—i tick:
 
 ```text
-1. kiểm tra emergency
-2. snapshot version LaneResult
-3. snapshot version SignResult
-4. snapshot version BNO055Result
-5. kiểm tra timeout/state transition
-6. chỉ xử lý result có version mới
-7. chỉ publish ControlCommand khi:
-       có result mới làm thay đổi/quyết định command;
-       hoặc timed state transition làm command thay đổi
-8. nếu không có việc thì ngủ đến tick tiếp theo
+1. kiá»ƒm tra emergency
+2. snapshot LaneChannel.version + LaneResult mask
+3. snapshot SignChannel.version + SignResult
+4. snapshot SensorChannel.version + BNO055Result
+5. kiá»ƒm tra timeout/state transition
+6. chá»‰ xá»­ lÃ½ result cÃ³ version má»›i
+7. chá»‰ publish ControlCommand khi:
+       cÃ³ result má»›i lÃ m thay Ä‘á»•i/quyáº¿t Ä‘á»‹nh command;
+       hoáº·c timed state transition lÃ m command thay Ä‘á»•i
+8. náº¿u khÃ´ng cÃ³ viá»‡c thÃ¬ ngá»§ Ä‘áº¿n tick tiáº¿p theo
 ```
 
-Control không được Lane/Sign đánh thức. Nó polling version ở tần số cố định 50 Hz.
+Control khÃ´ng Ä‘Æ°á»£c Lane/Sign Ä‘Ã¡nh thá»©c. NÃ³ polling version á»Ÿ táº§n sá»‘ cá»‘ Ä‘á»‹nh 50 Hz.
 
-Control không publish heartbeat và không publish lại command cũ chỉ để giữ Actuator sống.
+Control khÃ´ng publish heartbeat vÃ  khÃ´ng publish láº¡i command cÅ© chá»‰ Ä‘á»ƒ giá»¯ Actuator sá»‘ng.
 
-### 8.6 ActuatorThread — event-driven, không watchdog
+### 8.6 ActuatorThread â€” event-driven, khÃ´ng watchdog
 
 ```text
-chờ commandCv
-có ControlCommand version mới
+chá» commandCv
+cÃ³ ControlCommand version má»›i
 snapshot command
 Motor.SetSpeed(speedCmPerSec)
 Servo.SetAngle(steeringDeg)
-chờ tiếp
+chá» tiáº¿p
 ```
 
-Không có command mới thì giữ trạng thái phần cứng hiện tại và tiếp tục chờ.
+KhÃ´ng cÃ³ command má»›i thÃ¬ giá»¯ tráº¡ng thÃ¡i pháº§n cá»©ng hiá»‡n táº¡i vÃ  tiáº¿p tá»¥c chá».
 
-Motor và Servo luôn nhận giá trị từ cùng một version command.
+Motor va Servo luon nhan gia tri tu cung mot ControlCommand snapshot.
 
-### 8.7 SystemMonitorThread — mỗi 5 giây
+### 8.7 SystemMonitorThread â€” má»—i 5 giÃ¢y
 
-Khởi động `tegrastats` một lần hoặc đọc nguồn tương đương.
+Khá»Ÿi Ä‘á»™ng `tegrastats` má»™t láº§n hoáº·c Ä‘á»c nguá»“n tÆ°Æ¡ng Ä‘Æ°Æ¡ng.
 
 Publish:
 
@@ -592,19 +587,19 @@ version
 timestamp
 ```
 
-Lỗi SystemMonitor được log `ERROR`, tắt monitor và không dừng xe.
+Lá»—i SystemMonitor Ä‘Æ°á»£c log `ERROR`, táº¯t monitor vÃ  khÃ´ng dá»«ng xe.
 
-### 8.8 UIThread — 5–10 Hz
+### 8.8 UIThread â€” 5â€“10 Hz
 
-UI đọc snapshot trạng thái và số liệu monitor mới nhất rồi cập nhật OLED.
+UI Ä‘á»c snapshot tráº¡ng thÃ¡i vÃ  sá»‘ liá»‡u monitor má»›i nháº¥t rá»“i cáº­p nháº­t OLED.
 
-Lỗi UI/OLED được log `ERROR`, tắt UI và không dừng xe.
+Lá»—i UI/OLED Ä‘Æ°á»£c log `ERROR`, táº¯t UI vÃ  khÃ´ng dá»«ng xe.
 
 ---
 
-## 9. Behavior và Maneuver
+## 9. Behavior vÃ  Maneuver
 
-Các state:
+CÃ¡c state:
 
 ```text
 LaneFollowing
@@ -616,49 +611,49 @@ Stop
 
 ### LaneFollowing
 
-- Chỉ xử lý `LaneResult.version` mới.
-- `LaneController` sinh speed và steering.
-- Nếu không có LaneResult mới, không publish command mới.
+- Chi xu ly `LaneChannel.version` moi.
+- `LaneController` sinh speed vÃ  steering.
+- Náº¿u khÃ´ng cÃ³ LaneResult má»›i, khÃ´ng publish command má»›i.
 
 ### Sign
 
-- Mỗi `SignResult` mới được đưa qua `IsValidSign()`.
-- Chỉ khi hàm trả `true` thì Sign được phép chuyển behavior.
-- Nội dung xác nhận sign sẽ được bổ sung sau.
-- Sign có ưu tiên cao hơn Lane.
+- Má»—i `SignResult` má»›i Ä‘Æ°á»£c Ä‘Æ°a qua `IsValidSign()`.
+- Chá»‰ khi hÃ m tráº£ `true` thÃ¬ Sign Ä‘Æ°á»£c phÃ©p chuyá»ƒn behavior.
+- Ná»™i dung xÃ¡c nháº­n sign sáº½ Ä‘Æ°á»£c bá»• sung sau.
+- Sign cÃ³ Æ°u tiÃªn cao hÆ¡n Lane.
 
 ### ApproachTurn
 
-Kết thúc bằng timeout cấu hình.
+Káº¿t thÃºc báº±ng timeout cáº¥u hÃ¬nh.
 
 ### ExecuteTurn
 
-Kết thúc khi:
+Káº¿t thÃºc khi:
 
 ```text
-yaw delta đạt mục tiêu
-hoặc timeout an toàn
+yaw delta Ä‘áº¡t má»¥c tiÃªu
+hoáº·c timeout an toÃ n
 ```
 
 ### RecoverLane
 
-RecoverLane không kiểm tra lane hợp lệ.
+RecoverLane khÃ´ng kiá»ƒm tra lane há»£p lá»‡.
 
 ```text
-vào RecoverLane
-→ chạy command recover
-→ chờ recoverTimeoutMs do người dùng cấu hình
-→ hết timeout
-→ chuyển thẳng về LaneFollowing
+vÃ o RecoverLane
+â†’ cháº¡y command recover
+â†’ chá» recoverTimeoutMs do ngÆ°á»i dÃ¹ng cáº¥u hÃ¬nh
+â†’ háº¿t timeout
+â†’ chuyá»ƒn tháº³ng vá» LaneFollowing
 ```
 
-Không dùng số frame lane hợp lệ để thoát RecoverLane.
+KhÃ´ng dÃ¹ng sá»‘ frame lane há»£p lá»‡ Ä‘á»ƒ thoÃ¡t RecoverLane.
 
 ---
 
-## 10. Shared channels và mutex
+## 10. Shared channels vÃ  mutex
 
-Không dùng một mutex toàn cục cho mọi dữ liệu.
+KhÃ´ng dÃ¹ng má»™t mutex toÃ n cá»¥c cho má»i dá»¯ liá»‡u.
 
 ### 10.1 Atomic flags
 
@@ -668,7 +663,7 @@ emergencyStop
 stopRequested
 ```
 
-Dùng atomic.
+DÃ¹ng atomic.
 
 ### 10.2 FramePoolChannel
 
@@ -679,15 +674,15 @@ FrameSlot slots[4]
 nextFrameId: uint32_t
 ```
 
-`framePoolMutex` chỉ bảo vệ việc:
+`framePoolMutex` chá»‰ báº£o vá»‡ viá»‡c:
 
 ```text
-chọn slot
-đổi owner
-đọc/ghi metadata
+chá»n slot
+Ä‘á»•i owner
+Ä‘á»c/ghi metadata
 ```
 
-Không giữ mutex trong camera capture, preprocess, inference hoặc postprocess.
+KhÃ´ng giá»¯ mutex trong camera capture, preprocess, inference hoáº·c postprocess.
 
 ### 10.3 LaneChannel
 
@@ -741,61 +736,60 @@ monitorVersion
 
 ### 10.9 Control status
 
-`BehaviorState` chỉ do ControlThread sửa.
+`BehaviorState` chá»‰ do ControlThread sá»­a.
 
-Nếu UI cần đọc state, Control publish một `ControlStatus` snapshot qua mutex riêng. UI không đọc trực tiếp biến nội bộ của `VehicleController`.
 
-### 10.10 I²C bus
+### 10.10 IÂ²C bus
 
 ```text
 i2cMutex
 ```
 
-Mutex này nằm trong `I2CBus` và được dùng chung bởi BNO055, PCA9685 và SH1106.
+Mutex nÃ y náº±m trong `I2CBus` vÃ  Ä‘Æ°á»£c dÃ¹ng chung bá»Ÿi BNO055, PCA9685 vÃ  SH1106.
 
 ### 10.11 Logger
 
-Logger có mutex riêng để các thread không ghi log xen dòng.
+Logger cÃ³ mutex riÃªng Ä‘á»ƒ cÃ¡c thread khÃ´ng ghi log xen dÃ²ng.
 
 ---
 
-## 11. Startup và dependency
+## 11. Startup vÃ  dependency
 
-### 11.1 Thành phần bắt buộc
+### 11.1 ThÃ nh pháº§n báº¯t buá»™c
 
-Các thành phần sau lỗi thì từ chối startup:
+CÃ¡c thÃ nh pháº§n sau lá»—i thÃ¬ tá»« chá»‘i startup:
 
 ```text
 Motor/UART
 Servo/PCA9685
 BNO055/IMU
-Camera và test frame
+Camera vÃ  test frame
 Lane engine/context/buffer
 Sign engine/context/buffer
 ```
 
-Khi một thành phần bắt buộc lỗi:
+Khi má»™t thÃ nh pháº§n báº¯t buá»™c lá»—i:
 
 ```text
 log FATAL
 motor speed = 0
 servo = safe angle
-không đặt running = true
-không tạo các thread phụ thuộc
-App::Init() trả failure
+khÃ´ng Ä‘áº·t running = true
+khÃ´ng táº¡o cÃ¡c thread phá»¥ thuá»™c
+App::Init() tráº£ failure
 ```
 
-Camera phải mở và đọc thử ít nhất một frame hợp lệ. Nếu camera lỗi thì LaneThread và SignThread không được tạo.
+Camera pháº£i má»Ÿ vÃ  Ä‘á»c thá»­ Ã­t nháº¥t má»™t frame há»£p lá»‡. Náº¿u camera lá»—i thÃ¬ LaneThread vÃ  SignThread khÃ´ng Ä‘Æ°á»£c táº¡o.
 
-OLED/UI và SystemMonitor không bắt buộc:
+OLED/UI vÃ  SystemMonitor khÃ´ng báº¯t buá»™c:
 
 ```text
-lỗi -> log ERROR
+lá»—i -> log ERROR
 disable feature
-xe vẫn có thể startup
+xe váº«n cÃ³ thá»ƒ startup
 ```
 
-### 11.2 Thứ tự init object
+### 11.2 Thá»© tá»± init object
 
 ```text
 1. Logger + Config + SharedChannels
@@ -810,7 +804,7 @@ xe vẫn có thể startup
 10. VehicleController
 ```
 
-### 11.3 Thứ tự tạo thread
+### 11.3 Thá»© tá»± táº¡o thread
 
 ```text
 1. SystemMonitorThread (optional)
@@ -823,17 +817,17 @@ xe vẫn có thể startup
 8. ControlThread
 ```
 
-Actuator được tạo trước Control để sẵn sàng nhận command đầu tiên.
+Actuator Ä‘Æ°á»£c táº¡o trÆ°á»›c Control Ä‘á»ƒ sáºµn sÃ ng nháº­n command Ä‘áº§u tiÃªn.
 
-Nếu tạo một thread thất bại:
+Náº¿u táº¡o má»™t thread tháº¥t báº¡i:
 
-- `App` đặt stopRequested;
-- đánh thức các thread đã tạo;
-- shutdown an toàn;
-- join toàn bộ thread đã tạo thành công;
-- từ chối startup.
+- `App` Ä‘áº·t stopRequested;
+- Ä‘Ã¡nh thá»©c cÃ¡c thread Ä‘Ã£ táº¡o;
+- shutdown an toÃ n;
+- join toÃ n bá»™ thread Ä‘Ã£ táº¡o thÃ nh cÃ´ng;
+- tá»« chá»‘i startup.
 
-### 11.4 Chính sách exception thread
+### 11.4 ChÃ­nh sÃ¡ch exception thread
 
 Critical thread:
 
@@ -851,7 +845,7 @@ Exception trong critical thread:
 ```text
 log FATAL
 request emergency stop
-shutdown toàn hệ thống
+shutdown toÃ n há»‡ thá»‘ng
 ```
 
 Non-critical thread:
@@ -865,15 +859,15 @@ Exception trong non-critical thread:
 
 ```text
 log ERROR
-disable thread/feature đó
-không shutdown xe
+disable thread/feature Ä‘Ã³
+khÃ´ng shutdown xe
 ```
 
 ---
 
 ## 12. Logging
 
-Logger chỉ format, lọc và xuất log. Class/thread phát hiện sự kiện là bên gọi Logger.
+Logger chá»‰ format, lá»c vÃ  xuáº¥t log. Class/thread phÃ¡t hiá»‡n sá»± kiá»‡n lÃ  bÃªn gá»i Logger.
 
 Format:
 
@@ -881,7 +875,7 @@ Format:
 timestamp level component operation error-code message
 ```
 
-Ví dụ:
+VÃ­ dá»¥:
 
 ```text
 ERROR Camera read_frame code=-5 message="empty frame"
@@ -889,7 +883,7 @@ ERROR Motor uart_write code=EIO message="write failed"
 WARN  BNO055 i2c_read code=EREMOTEIO retry=1/3
 ```
 
-Chỉ dùng runtime level:
+Chá»‰ dÃ¹ng runtime level:
 
 ```text
 Logger::SetLevel(Debug)
@@ -900,30 +894,30 @@ Logger::SetLevel(Fatal)
 Logger::SetLevel(Off)
 ```
 
-Không dùng compile-time switch.
+KhÃ´ng dÃ¹ng compile-time switch.
 
-Khuyến nghị chạy xe:
+Khuyáº¿n nghá»‹ cháº¡y xe:
 
 ```text
-Info hoặc Warn
+Info hoáº·c Warn
 ```
 
-Không nên dùng `Off` khi chạy thật.
+KhÃ´ng nÃªn dÃ¹ng `Off` khi cháº¡y tháº­t.
 
 ---
 
-## 13. I²C dùng chung
+## 13. IÂ²C dÃ¹ng chung
 
 ```text
 /dev/i2c-1
-├── BNO055
-├── PCA9685/Servo
-└── SH1106
+â”œâ”€â”€ BNO055
+â”œâ”€â”€ PCA9685/Servo
+â””â”€â”€ SH1106
 ```
 
-Địa chỉ phải không trùng.
+Äá»‹a chá»‰ pháº£i khÃ´ng trÃ¹ng.
 
-Một transaction:
+Má»™t transaction:
 
 ```text
 lock i2cMutex
@@ -932,86 +926,86 @@ read/write
 unlock i2cMutex
 ```
 
-Không giữ I²C mutex khi format OLED hoặc tính toán.
+KhÃ´ng giá»¯ IÂ²C mutex khi format OLED hoáº·c tÃ­nh toÃ¡n.
 
-Tần số:
+Táº§n sá»‘:
 
 ```text
 BNO055: 50 Hz
 Servo:  event-driven
-OLED:   5–10 Hz
+OLED:   5â€“10 Hz
 ```
 
-Lỗi:
+Lá»—i:
 
 ```text
-OLED lỗi:
-    ERROR, disable UI, không dừng xe
+OLED lá»—i:
+    ERROR, disable UI, khÃ´ng dá»«ng xe
 
-BNO055 lỗi:
-    FATAL, từ chối startup hoặc shutdown nếu đang chạy
+BNO055 lá»—i:
+    FATAL, tá»« chá»‘i startup hoáº·c shutdown náº¿u Ä‘ang cháº¡y
 
-PCA9685/Servo lỗi:
-    FATAL, dừng xe
+PCA9685/Servo lá»—i:
+    FATAL, dá»«ng xe
 
-bus I²C treo:
-    nếu ảnh hưởng BNO hoặc Servo -> FATAL
+bus IÂ²C treo:
+    náº¿u áº£nh hÆ°á»Ÿng BNO hoáº·c Servo -> FATAL
 ```
 
-Nguồn servo tách khỏi nguồn 3.3 V Jetson và nối chung GND.
+Nguá»“n servo tÃ¡ch khá»i nguá»“n 3.3 V Jetson vÃ  ná»‘i chung GND.
 
 ---
 
-## 14. Camera/UART lỗi runtime
+## 14. Camera/UART lá»—i runtime
 
 ### Camera
 
 ```text
-frame lỗi ngắn:
+frame lá»—i ngáº¯n:
     WARN, retry
 
-vượt ngưỡng lỗi liên tiếp hoặc pipeline chết:
+vÆ°á»£t ngÆ°á»¡ng lá»—i liÃªn tiáº¿p hoáº·c pipeline cháº¿t:
     FATAL
     stopRequested = true
     motor = 0
     shutdown
 ```
 
-Lane và Sign không được tiếp tục infer frame cũ vô hạn.
+Lane vÃ  Sign khÃ´ng Ä‘Æ°á»£c tiáº¿p tá»¥c infer frame cÅ© vÃ´ háº¡n.
 
 ### UART Motor
 
-Mọi write phải kiểm tra đủ số byte.
+Má»i write pháº£i kiá»ƒm tra Ä‘á»§ sá»‘ byte.
 
 ```text
-write lỗi:
-    ERROR + retry giới hạn
+write lá»—i:
+    ERROR + retry giá»›i háº¡n
 
-hết retry:
+háº¿t retry:
     FATAL
     stop xe
 ```
 
 ---
 
-## 15. Shutdown an toàn
+## 15. Shutdown an toÃ n
 
-### 15.1 Bắt đầu shutdown
+### 15.1 Báº¯t Ä‘áº§u shutdown
 
 ```text
 1. stopRequested = true
 2. emergencyStop = true
-3. khóa Control không cho publish command bình thường mới
+3. khÃ³a Control khÃ´ng cho publish command bÃ¬nh thÆ°á»ng má»›i
 4. publish final stop command:
        speed = 0 cm/s
        steering = safe angle
 5. notify commandCv
-6. notify frameCv và mọi condition variable khác
+6. notify frameCv vÃ  má»i condition variable khÃ¡c
 ```
 
-Actuator xử lý final stop command, xác nhận đã đưa phần cứng về trạng thái an toàn rồi thoát.
+Actuator xá»­ lÃ½ final stop command, xÃ¡c nháº­n Ä‘Ã£ Ä‘Æ°a pháº§n cá»©ng vá» tráº¡ng thÃ¡i an toÃ n rá»“i thoÃ¡t.
 
-### 15.2 Thứ tự join
+### 15.2 Thá»© tá»± join
 
 ```text
 1. ActuatorThread
@@ -1024,7 +1018,7 @@ Actuator xử lý final stop command, xác nhận đã đưa phần cứng về 
 8. SystemMonitorThread
 ```
 
-Chỉ join thread đã được tạo và `joinable()`.
+Chá»‰ join thread Ä‘Ã£ Ä‘Æ°á»£c táº¡o vÃ  `joinable()`.
 
 ### 15.3 Release resource
 
@@ -1037,23 +1031,23 @@ execution contexts
 engines
 Camera
 UART
-I²C devices
+IÂ²C devices
 OLED
 ```
 
-Shared TensorRT runtime không bị destroy bởi Lane hoặc Sign.
+Shared TensorRT runtime khÃ´ng bá»‹ destroy bá»Ÿi Lane hoáº·c Sign.
 
 ---
 
-## 16. SystemMonitor và OLED
+## 16. SystemMonitor vÃ  OLED
 
-SystemMonitor cập nhật mỗi:
+SystemMonitor cáº­p nháº­t má»—i:
 
 ```text
 5000 ms
 ```
 
-Dữ liệu:
+Dá»¯ liá»‡u:
 
 ```text
 EMC_FREQ
@@ -1063,9 +1057,9 @@ CPU temperature
 GPU temperature
 ```
 
-UI chỉ đọc snapshot đã publish. UI không tự chạy hoặc parse `tegrastats`.
+UI chá»‰ Ä‘á»c snapshot Ä‘Ã£ publish. UI khÃ´ng tá»± cháº¡y hoáº·c parse `tegrastats`.
 
-Ví dụ OLED:
+VÃ­ dá»¥ OLED:
 
 ```text
 GPU 72% T58C
@@ -1076,9 +1070,9 @@ LANE19 SIGN12
 
 ---
 
-## 17. Các giá trị cố ý chưa chốt
+## 17. CÃ¡c giÃ¡ trá»‹ cá»‘ Ã½ chÆ°a chá»‘t
 
-Chỉ còn các mục sau được để cấu hình hoặc bổ sung sau:
+Chá»‰ cÃ²n cÃ¡c má»¥c sau Ä‘Æ°á»£c Ä‘á»ƒ cáº¥u hÃ¬nh hoáº·c bá»• sung sau:
 
 ```text
 IsValidSign()
@@ -1086,51 +1080,51 @@ recoverTimeoutMs
 ApproachTurn duration
 ExecuteTurn target yaw
 ExecuteTurn timeout
-speed/steering cho từng maneuver state
+speed/steering cho tá»«ng maneuver state
 camera/runtime stale thresholds
-retry count cho UART/I²C/camera
+retry count cho UART/IÂ²C/camera
 safe steering angle
 Logger initial level
 ```
 
-Các giá trị này phải nằm trong `Config`, không hard-code rải rác.
+CÃ¡c giÃ¡ trá»‹ nÃ y pháº£i náº±m trong `Config`, khÃ´ng hard-code ráº£i rÃ¡c.
 
 ---
 
-## 18. Tóm tắt luồng
+## 18. TÃ³m táº¯t luá»“ng
 
 ```text
 Camera 50 Hz
-→ ghi vào oldest Free slot trong pool 4 frame
-→ Lane lấy newest Free frame mới hơn lastLaneFrameId
-→ Sign lấy newest Free frame mới hơn lastSignFrameId
-→ Lane và Sign không bao giờ giữ cùng slot
-→ không có frame mới thì thread ngủ 20 ms
-→ Sign luôn nghỉ tối thiểu 20 ms sau mỗi infer
-→ LaneResult / SignResult
+â†’ ghi vÃ o oldest Free slot trong pool 4 frame
+â†’ Lane láº¥y newest Free frame má»›i hÆ¡n lastLaneFrameId
+â†’ Sign láº¥y newest Free frame má»›i hÆ¡n lastSignFrameId
+â†’ Lane vÃ  Sign khÃ´ng bao giá» giá»¯ cÃ¹ng slot
+â†’ khÃ´ng cÃ³ frame má»›i thÃ¬ thread ngá»§ 20 ms
+â†’ Sign luÃ´n nghá»‰ tá»‘i thiá»ƒu 20 ms sau má»—i infer
+â†’ LaneResult / SignResult
 
 BNO055 50 Hz
-→ BNO055Result
+â†’ BNO055Result
 
 Control 50 Hz
-→ chỉ xử lý version mới hoặc state timeout
-→ publish command khi có quyết định mới
+â†’ chá»‰ xá»­ lÃ½ version má»›i hoáº·c state timeout
+â†’ publish command khi cÃ³ quyáº¿t Ä‘á»‹nh má»›i
 
-Actuator event-driven, không watchdog
-→ Motor + Servo thực thi cùng một command
+Actuator event-driven, khÃ´ng watchdog
+â†’ Motor + Servo thá»±c thi cÃ¹ng má»™t command
 
 App
-→ kiểm tra dependency
-→ startup có thứ tự
-→ log lỗi
-→ shutdown và join an toàn
+â†’ kiá»ƒm tra dependency
+â†’ startup cÃ³ thá»© tá»±
+â†’ log lá»—i
+â†’ shutdown vÃ  join an toÃ n
 ```
 
 ---
 
 ## 19. Ghi chu implementation hien tai
 
-Các điểm đã chốt theo code hiện có:
+CÃ¡c Ä‘iá»ƒm Ä‘Ã£ chá»‘t theo code hiá»‡n cÃ³:
 
 ```text
 Lane engine: twin_v1.1.engine
@@ -1139,14 +1133,13 @@ Lane preprocess: BGR -> RGB, float32, scale 1/255, CHW
 Sign preprocess: blobFromImage 640x640, scale 1/255, swapRB=true
 ```
 
-Runtime hiện tại có thêm `DisplayThread` optional để debug bằng OpenCV:
+Runtime hiá»‡n táº¡i cÃ³ thÃªm `DisplayThread` optional Ä‘á»ƒ debug báº±ng OpenCV:
 
 ```text
-Raw Camera
 Lane Debug
 Sign Debug
 ```
 
-Khi chạy thật có thể tắt bằng `Config::enableDisplayThread = false`.
+Khi cháº¡y tháº­t cÃ³ thá»ƒ táº¯t báº±ng `Config::enableDisplayThread = false`.
 
-`ManeuverController` hiện chỉ là scaffold. Logic maneuver theo biển sẽ được hard-code sau khi có thông số cụ thể.
+`ManeuverController` hiá»‡n chá»‰ lÃ  scaffold. Logic maneuver theo biá»ƒn sáº½ Ä‘Æ°á»£c hard-code sau khi cÃ³ thÃ´ng sá»‘ cá»¥ thá»ƒ.

@@ -272,8 +272,6 @@ namespace app
         {
             std::lock_guard<std::mutex> lock(channels_.command.mutex);
             ++channels_.command.version;
-            channels_.command.latest.version = channels_.command.version;
-            channels_.command.latest.timestamp = Clock::now();
             channels_.command.latest.speedCmPerSec = config_.safeSpeedCms;
             channels_.command.latest.steeringDeg = config_.safeSteeringDeg;
         }
@@ -422,14 +420,7 @@ namespace app
                     consecutiveFailures = 0;
                     slot.frame.valid = true;
                     slot.frame.frameId = channels_.frames.nextFrameId++;
-                    slot.frame.timestamp = Clock::now();
                     slot.owner = common::FrameOwner::Free;
-
-                    if (displayEnabled_)
-                    {
-                        std::lock_guard<std::mutex> displayLock(channels_.display.mutex);
-                        slot.frame.image.copyTo(channels_.display.raw);
-                    }
                 }
             }
 
@@ -470,20 +461,15 @@ namespace app
             }
 
             const auto &frame = channels_.frames.slots[slotIndex].frame;
-            const std::uint32_t frameId = frame.frameId;
             cv::Mat mask = lane_->Infer(frame.image);
 
             {
                 std::lock_guard<std::mutex> lock(channels_.lane.mutex);
                 ++channels_.lane.version;
-                channels_.lane.latest.version = channels_.lane.version;
-                channels_.lane.latest.frameId = frameId;
-                channels_.lane.latest.timestamp = Clock::now();
-                channels_.lane.latest.valid = !mask.empty();
                 channels_.lane.latest.mask = std::move(mask);
             }
 
-            lastFrameId = frameId;
+            lastFrameId = frame.frameId;
             haveLastFrame = true;
             ReleaseSlot(slotIndex, common::FrameOwner::Lane);
         }
@@ -522,9 +508,6 @@ namespace app
             {
                 std::lock_guard<std::mutex> lock(channels_.sign.mutex);
                 ++channels_.sign.version;
-                channels_.sign.latest.version = channels_.sign.version;
-                channels_.sign.latest.frameId = frameId;
-                channels_.sign.latest.timestamp = Clock::now();
                 channels_.sign.latest.detections = std::move(detections);
                 channels_.sign.latest.bestClassId = bestClassId;
                 channels_.sign.latest.bestConfidence = bestConfidence;
@@ -571,9 +554,6 @@ namespace app
             {
                 std::lock_guard<std::mutex> lock(channels_.sensor.mutex);
                 ++channels_.sensor.version;
-                channels_.sensor.latest.version = channels_.sensor.version;
-                channels_.sensor.latest.timestamp = Clock::now();
-                channels_.sensor.latest.valid = true;
                 channels_.sensor.latest.yawDeg = data.eulerDeg.x;
                 channels_.sensor.latest.rollDeg = data.eulerDeg.y;
                 channels_.sensor.latest.pitchDeg = data.eulerDeg.z;
@@ -593,16 +573,20 @@ namespace app
             nextTick += period;
 
             common::LaneResult lane;
+            std::uint32_t laneVersion = 0;
             common::SignResult sign;
+            std::uint32_t signVersion = 0;
             common::BNO055Result sensor;
 
             {
                 std::lock_guard<std::mutex> lock(channels_.lane.mutex);
                 lane = channels_.lane.latest;
+                laneVersion = channels_.lane.version;
             }
             {
                 std::lock_guard<std::mutex> lock(channels_.sign.mutex);
                 sign = channels_.sign.latest;
+                signVersion = channels_.sign.version;
             }
             {
                 std::lock_guard<std::mutex> lock(channels_.sensor.mutex);
@@ -612,7 +596,9 @@ namespace app
             common::ControlCommand command;
             cv::Mat laneDebug;
             if (vehicleController_->Tick(
+                    laneVersion,
                     lane,
+                    signVersion,
                     sign,
                     sensor,
                     channels_.emergencyStop.load(),
@@ -628,23 +614,9 @@ namespace app
                 {
                     std::lock_guard<std::mutex> lock(channels_.command.mutex);
                     ++channels_.command.version;
-                    command.version = channels_.command.version;
-                    command.timestamp = Clock::now();
                     channels_.command.latest = command;
                 }
                 channels_.command.commandCv.notify_all();
-            }
-
-            {
-                std::lock_guard<std::mutex> lock(channels_.controlStatus.mutex);
-                ++channels_.controlStatus.version;
-                channels_.controlStatus.latest.version =
-                    channels_.controlStatus.version;
-                channels_.controlStatus.latest.timestamp = Clock::now();
-                channels_.controlStatus.latest.behavior =
-                    vehicleController_->behavior();
-                channels_.controlStatus.latest.emergencyStop =
-                    channels_.emergencyStop.load();
             }
 
             std::this_thread::sleep_until(nextTick);
@@ -680,7 +652,7 @@ namespace app
                 if (hasNewCommand)
                 {
                     command = channels_.command.latest;
-                    lastVersion = command.version;
+                    lastVersion = channels_.command.version;
                     haveVersion = true;
                 }
             }
@@ -711,16 +683,11 @@ namespace app
             nextTick += period;
 
             common::ControlCommand command;
-            common::ControlStatus status;
             common::SystemStats stats;
 
             {
                 std::lock_guard<std::mutex> lock(channels_.command.mutex);
                 command = channels_.command.latest;
-            }
-            {
-                std::lock_guard<std::mutex> lock(channels_.controlStatus.mutex);
-                status = channels_.controlStatus.latest;
             }
             {
                 std::lock_guard<std::mutex> lock(channels_.monitor.mutex);
@@ -730,7 +697,7 @@ namespace app
             {
                 std::lock_guard<std::mutex> i2cLock(channels_.i2cMutex);
                 UI ui;
-                ui.Render(*oled_, command, status, stats);
+                ui.Render(*oled_, command, stats);
             }
 
             std::this_thread::sleep_until(nextTick);
@@ -751,12 +718,10 @@ namespace app
         while (!channels_.stopRequested && std::fgets(buffer, sizeof(buffer), pipe) != nullptr)
         {
             common::SystemStats stats = monitor.ParseTegrastatsLine(buffer);
-            stats.timestamp = Clock::now();
 
             {
                 std::lock_guard<std::mutex> lock(channels_.monitor.mutex);
                 ++channels_.monitor.version;
-                stats.version = channels_.monitor.version;
                 channels_.monitor.latest = stats;
             }
         }
@@ -768,29 +733,20 @@ namespace app
     {
         while (!channels_.stopRequested)
         {
-            cv::Mat raw;
             cv::Mat laneDebug;
             cv::Mat signDebug;
             {
                 std::lock_guard<std::mutex> lock(channels_.display.mutex);
-                if (!channels_.display.raw.empty())
-                {
-                    raw = channels_.display.raw.clone();
-                }
                 if (!channels_.display.laneDebug.empty())
                 {
-                    laneDebug = channels_.display.laneDebug.clone();
+                    laneDebug = channels_.display.laneDebug;
                 }
                 if (!channels_.display.signDebug.empty())
                 {
-                    signDebug = channels_.display.signDebug.clone();
+                    signDebug = channels_.display.signDebug;
                 }
             }
 
-            if (!raw.empty())
-            {
-                cv::imshow("Raw Camera", raw);
-            }
             if (!laneDebug.empty())
             {
                 cv::imshow("Lane Debug", laneDebug);

@@ -15,7 +15,9 @@ class VehicleController
 public:
     explicit VehicleController(const common::Config& config);
 
-    bool Tick(const common::LaneResult& lane,
+    bool Tick(std::uint32_t laneVersion,
+              const common::LaneResult& lane,
+              std::uint32_t signVersion,
               const common::SignResult& sign,
               const common::BNO055Result& sensor,
               bool emergencyStop,

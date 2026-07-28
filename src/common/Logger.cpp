@@ -76,10 +76,10 @@ void Logger::Log(LogLevel level,
     std::ostringstream timestamp;
     timestamp << std::put_time(&tm, "%F %T");
 
-    std::cout << timestamp.str() << ' '
-              << LevelName(level) << ' '
-              << component << ' '
-              << operation << ' '
+    std::cout << '[' << timestamp.str() << "] "
+              << '[' << LevelName(level) << "] "
+              << '[' << component << "] "
+              << '[' << operation << "] "
               << "message=\"" << message << "\""
               << std::endl;
 }
