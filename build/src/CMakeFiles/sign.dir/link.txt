@@ -1,2 +1,0 @@
-/usr/bin/ar qc libsign.a  CMakeFiles/sign.dir/Sign.cpp.o
-/usr/bin/ranlib libsign.a

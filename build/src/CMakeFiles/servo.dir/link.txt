@@ -1,2 +1,0 @@
-/usr/bin/ar qc libservo.a  CMakeFiles/servo.dir/Servo.cpp.o
-/usr/bin/ranlib libservo.a

@@ -1,7 +1,8 @@
 #include "sensor/BNO055.h"
 
 #include <cerrno>
-#include <charconv>
+#include <cstdlib>
+#include <cerrno>
 #include <cstring>
 #include <fstream>
 #include <iomanip>
@@ -24,23 +25,33 @@ namespace
         return oss.str();
     }
 
-    bool parseInt16(std::string_view text, std::int16_t &out)
+    bool parseInt16(std::string_view text, std::int16_t& out)
     {
-        int value = 0;
-        const char *first = text.data();
-        const char *last = text.data() + text.size();
+        if (text.empty())
+        {
+            return false;
+        }
 
-        const auto result = std::from_chars(first, last, value, 10);
-        if (result.ec != std::errc{} || result.ptr != last ||
-            value < -32768 || value > 32767)
+        // strtol cần chuỗi kết thúc bằng '\0'
+        const std::string buffer(text);
+
+        errno = 0;
+        char* end = nullptr;
+
+        const long value = std::strtol(buffer.c_str(), &end, 10);
+
+        if (errno == ERANGE ||
+            end == buffer.c_str() ||
+            *end != '\0' ||
+            value < std::numeric_limits<std::int16_t>::min() ||
+            value > std::numeric_limits<std::int16_t>::max())
         {
             return false;
         }
 
         out = static_cast<std::int16_t>(value);
         return true;
-    }
-
+    }   
     std::string trim(std::string value)
     {
         const auto first = value.find_first_not_of(" \t\r\n");

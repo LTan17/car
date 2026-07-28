@@ -102,13 +102,13 @@ namespace app
             }
         }
 
-        bno055_ = std::make_unique<BNO055>();
-        if (!bno055_->initialize())
-        {
-            common::Logger::Fatal("BNO055", "init", bno055_->lastError());
-            SafeStopHardware();
-            return false;
-        }
+        // bno055_ = std::make_unique<BNO055>();
+        // if (!bno055_->initialize())
+        // {
+        //     common::Logger::Fatal("BNO055", "init", bno055_->lastError());
+        //     SafeStopHardware();
+        //     return false;
+        // }
 
         camera_ = std::make_unique<Camera>(config_.cameraPipeline);
         if (!camera_->Init())
@@ -552,32 +552,32 @@ namespace app
 
         while (!channels_.stopRequested)
         {
-            nextTick += period;
+            // nextTick += period;
 
-            BNO055::Data data;
-            bool ok = false;
-            {
-                std::lock_guard<std::mutex> i2cLock(channels_.i2cMutex);
-                ok = bno055_->read(data);
-            }
+            // BNO055::Data data;
+            // bool ok = false;
+            // {
+            //     std::lock_guard<std::mutex> i2cLock(channels_.i2cMutex);
+            //     ok = bno055_->read(data);
+            // }
 
-            if (!ok)
-            {
-                common::Logger::Fatal("BNO055", "read", bno055_->lastError());
-                RequestStop();
-                return;
-            }
+            // if (!ok)
+            // {
+            //     common::Logger::Fatal("BNO055", "read", bno055_->lastError());
+            //     RequestStop();
+            //     return;
+            // }
 
-            {
-                std::lock_guard<std::mutex> lock(channels_.sensor.mutex);
-                ++channels_.sensor.version;
-                channels_.sensor.latest.version = channels_.sensor.version;
-                channels_.sensor.latest.timestamp = Clock::now();
-                channels_.sensor.latest.valid = true;
-                channels_.sensor.latest.yawDeg = data.eulerDeg.x;
-                channels_.sensor.latest.rollDeg = data.eulerDeg.y;
-                channels_.sensor.latest.pitchDeg = data.eulerDeg.z;
-            }
+            // {
+            //     std::lock_guard<std::mutex> lock(channels_.sensor.mutex);
+            //     ++channels_.sensor.version;
+            //     channels_.sensor.latest.version = channels_.sensor.version;
+            //     channels_.sensor.latest.timestamp = Clock::now();
+            //     channels_.sensor.latest.valid = true;
+            //     channels_.sensor.latest.yawDeg = data.eulerDeg.x;
+            //     channels_.sensor.latest.rollDeg = data.eulerDeg.y;
+            //     channels_.sensor.latest.pitchDeg = data.eulerDeg.z;
+            // }
 
             std::this_thread::sleep_until(nextTick);
         }
