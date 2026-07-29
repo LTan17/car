@@ -81,7 +81,7 @@ public:
 
     explicit BNO055(
         std::string i2cDevice = "/dev/i2c-1",
-        std::string calibrationFile = "./bno055_calibration.txt");
+        std::string calibrationFile = "/home/car4/Desktop/CAR3/include/sensor/bno055_calibration.txt");
 
     ~BNO055();
 
