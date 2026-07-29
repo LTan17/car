@@ -7,6 +7,9 @@
 #include <iostream>
 #include <string>
 #include <unistd.h>
+#include <poll.h>
+#include <unistd.h>
+#include <cerrno>
 
 Motor::~Motor()
 {
@@ -52,7 +55,7 @@ bool Motor::Init()
     return true;
 }
 
-void Motor::SendCommand(const char* cmd)
+void Motor::SendCommand(const char* cmd, bool IsReadRes)
 {
     if (_device < 0)
     {
@@ -77,8 +80,10 @@ void Motor::SendCommand(const char* cmd)
         common::Logger::Error("Motor", "uart_write", "short write");
         return;
     }
-
-    ReadDriverResponse();
+    if(IsReadRes)
+    {
+        ReadDriverResponse();
+    }
 }
 
 void Motor::ReadDriverResponse()
@@ -114,7 +119,7 @@ void Motor::ReadDriverResponse()
 void Motor::SaveAndResetDriver()
 {
     SendCommand("N1 $101=1\n");
-    usleep(500000);
+    usleep(1000000);
 }
 
 void Motor::SendInitCommand()
@@ -122,11 +127,13 @@ void Motor::SendInitCommand()
     SendCommand("N1 O K1\n");
     SendCommand("N1 O D1\n");
     SendCommand("N1 $008=0\n");
-    SendCommand("N1 $002=700\n");
+    const std::string cmd = std::string("N1 $002=") + std::to_string(PulsePerRound) + "\n";
+    SendCommand(cmd.c_str());
 
     SetMode(1);
     SaveAndResetDriver();
     SendCommand("N1 O U C r\n");
+    usleep(500000);
 }
 
 void Motor::SetMode(uint8_t mode)
@@ -157,7 +164,7 @@ void Motor::SetSpeedRad(float Rad)
 
 void Motor::SetSpeedCms(float Cms)
 {
-    const std::string cmd = "N1 v" + std::to_string((Cms * 2.0f) / 6.5f) + "\n";
+    const std::string cmd = "N1 v" + std::to_string((Cms * 2.0f) / D) + "\n";
     SendCommand(cmd.c_str());
 }
 
@@ -171,7 +178,141 @@ void Motor::SetSpeedPositionRad(float Position, float Rad)
 void Motor::SetSpeedPositionCms(float PositionCm, float Cms)
 {
     const std::string cmd =
-        "N1 p" + std::to_string((PositionCm * 2.0f) / 6.5f) +
-        " v" + std::to_string((Cms * 2.0f) / 6.5f) + "\n";
+        "N1 p" + std::to_string((PositionCm * 2.0f) / D) +
+        " v" + std::to_string((Cms * 2.0f) / D) + "\n";
     SendCommand(cmd.c_str());
+}
+
+bool Motor::GetStatus(char* buffer, std::size_t bufferSize)
+{
+    if (buffer == nullptr || bufferSize < 2 || _device < 0)
+    {
+        return false;
+    }
+
+    buffer[0] = '\0';
+
+    // Xóa dữ liệu RX cũ.
+    if (::tcflush(_device, TCIFLUSH) != 0)
+    {
+        common::Logger::Error(
+            "Motor",
+            "tcflush",
+            std::strerror(errno));
+
+        return false;
+    }
+
+    SendCommand("N1 O G1\n", false);
+
+    char rawBuffer[512];
+    std::size_t totalBytes = 0;
+
+    // Đọc toàn bộ dữ liệu trả về cho đến khi timeout.
+    while (totalBytes < sizeof(rawBuffer) - 1)
+    {
+        const ssize_t bytesRead =
+            ::read(
+                _device,
+                rawBuffer + totalBytes,
+                sizeof(rawBuffer) - 1 - totalBytes);
+
+        if (bytesRead > 0)
+        {
+            totalBytes += static_cast<std::size_t>(bytesRead);
+            continue;
+        }
+
+        if (bytesRead == 0)
+        {
+            // Hết dữ liệu sau VTIME.
+            break;
+        }
+
+        if (errno == EINTR)
+        {
+            continue;
+        }
+
+        common::Logger::Error(
+            "Motor",
+            "uart_read",
+            std::strerror(errno));
+
+        return false;
+    }
+
+    rawBuffer[totalBytes] = '\0';
+
+    // Tìm dòng status thay vì giả định nó luôn là dòng thứ hai.
+    const char* statusStart = std::strstr(rawBuffer, "N1 p");
+
+    if (statusStart == nullptr)
+    {
+        return false;
+    }
+
+    // Tìm cuối dòng status.
+    const char* statusEnd = std::strchr(statusStart, '\n');
+
+    std::size_t statusLength = 0;
+
+    if (statusEnd != nullptr)
+    {
+        statusLength =
+            static_cast<std::size_t>(statusEnd - statusStart);
+    }
+    else
+    {
+        statusLength = std::strlen(statusStart);
+    }
+
+    // Bỏ CR nếu response kết thúc bằng "\r\n".
+    while (statusLength > 0 &&
+           (statusStart[statusLength - 1] == '\r' ||
+            statusStart[statusLength - 1] == ' '))
+    {
+        --statusLength;
+    }
+
+    if (statusLength >= bufferSize)
+    {
+        return false;
+    }
+
+    std::memcpy(buffer, statusStart, statusLength);
+    buffer[statusLength] = '\0';
+    return true;
+}
+
+bool Motor::GetPositionCm(float* positionCm)
+{
+    if (positionCm == nullptr)
+    {
+        std::cout<<"1\n";
+        return false;
+    }
+
+    char response[256];
+
+    if (!GetStatus(response, sizeof(response)))
+    {
+        std::cout<<"2\n";
+        return false;
+    }
+
+    int address = 0;
+    float positionRad = 0.0f;
+
+    if (std::sscanf(response, "N%d p%f", &address, &positionRad) != 2)
+    {
+        std::cout<<"3\n";
+        return false;
+    }
+
+    constexpr float wheelRadiusCm = 6.5f / 2.0f;
+
+    *positionCm = positionRad * wheelRadiusCm;
+
+    return true;
 }

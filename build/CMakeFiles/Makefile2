@@ -360,11 +360,12 @@ clean: src/CMakeFiles/control.dir/clean
 
 # Convenience name for "all" pass in the directory.
 tests/all: tests/CMakeFiles/test_lane_sign_infer.dir/all
-tests/all: tests/CMakeFiles/test_camera.dir/all
+tests/all: tests/CMakeFiles/test_lane_infer.dir/all
 tests/all: tests/CMakeFiles/test_servo.dir/all
+tests/all: tests/CMakeFiles/test_camera.dir/all
+tests/all: tests/CMakeFiles/test_position.dir/all
 tests/all: tests/CMakeFiles/test_motor.dir/all
 tests/all: tests/CMakeFiles/test_bno055.dir/all
-tests/all: tests/CMakeFiles/test_lane_infer.dir/all
 tests/all: tests/CMakeFiles/test_sign_infer.dir/all
 tests/all: tests/CMakeFiles/test_oled.dir/all
 
@@ -372,11 +373,12 @@ tests/all: tests/CMakeFiles/test_oled.dir/all
 
 # Convenience name for "clean" pass in the directory.
 tests/clean: tests/CMakeFiles/test_lane_sign_infer.dir/clean
-tests/clean: tests/CMakeFiles/test_camera.dir/clean
+tests/clean: tests/CMakeFiles/test_lane_infer.dir/clean
 tests/clean: tests/CMakeFiles/test_servo.dir/clean
+tests/clean: tests/CMakeFiles/test_camera.dir/clean
+tests/clean: tests/CMakeFiles/test_position.dir/clean
 tests/clean: tests/CMakeFiles/test_motor.dir/clean
 tests/clean: tests/CMakeFiles/test_bno055.dir/clean
-tests/clean: tests/CMakeFiles/test_lane_infer.dir/clean
 tests/clean: tests/CMakeFiles/test_sign_infer.dir/clean
 tests/clean: tests/CMakeFiles/test_oled.dir/clean
 
@@ -428,6 +430,83 @@ clean: tests/CMakeFiles/test_lane_sign_infer.dir/clean
 .PHONY : clean
 
 #=============================================================================
+# Target rules for target tests/CMakeFiles/test_lane_infer.dir
+
+# All Build rule for target.
+tests/CMakeFiles/test_lane_infer.dir/all: src/CMakeFiles/hardware.dir/all
+tests/CMakeFiles/test_lane_infer.dir/all: src/CMakeFiles/common.dir/all
+tests/CMakeFiles/test_lane_infer.dir/all: src/CMakeFiles/perception.dir/all
+	$(MAKE) -f tests/CMakeFiles/test_lane_infer.dir/build.make tests/CMakeFiles/test_lane_infer.dir/depend
+	$(MAKE) -f tests/CMakeFiles/test_lane_infer.dir/build.make tests/CMakeFiles/test_lane_infer.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/car4/Desktop/CAR3/build/CMakeFiles --progress-num=27,28 "Built target test_lane_infer"
+.PHONY : tests/CMakeFiles/test_lane_infer.dir/all
+
+# Include target in all.
+all: tests/CMakeFiles/test_lane_infer.dir/all
+
+.PHONY : all
+
+# Build rule for subdir invocation for target.
+tests/CMakeFiles/test_lane_infer.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/car4/Desktop/CAR3/build/CMakeFiles 12
+	$(MAKE) -f CMakeFiles/Makefile2 tests/CMakeFiles/test_lane_infer.dir/all
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/car4/Desktop/CAR3/build/CMakeFiles 0
+.PHONY : tests/CMakeFiles/test_lane_infer.dir/rule
+
+# Convenience name for target.
+test_lane_infer: tests/CMakeFiles/test_lane_infer.dir/rule
+
+.PHONY : test_lane_infer
+
+# clean rule for target.
+tests/CMakeFiles/test_lane_infer.dir/clean:
+	$(MAKE) -f tests/CMakeFiles/test_lane_infer.dir/build.make tests/CMakeFiles/test_lane_infer.dir/clean
+.PHONY : tests/CMakeFiles/test_lane_infer.dir/clean
+
+# clean rule for target.
+clean: tests/CMakeFiles/test_lane_infer.dir/clean
+
+.PHONY : clean
+
+#=============================================================================
+# Target rules for target tests/CMakeFiles/test_servo.dir
+
+# All Build rule for target.
+tests/CMakeFiles/test_servo.dir/all: src/CMakeFiles/hardware.dir/all
+tests/CMakeFiles/test_servo.dir/all: src/CMakeFiles/common.dir/all
+	$(MAKE) -f tests/CMakeFiles/test_servo.dir/build.make tests/CMakeFiles/test_servo.dir/depend
+	$(MAKE) -f tests/CMakeFiles/test_servo.dir/build.make tests/CMakeFiles/test_servo.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/car4/Desktop/CAR3/build/CMakeFiles --progress-num=37,38 "Built target test_servo"
+.PHONY : tests/CMakeFiles/test_servo.dir/all
+
+# Include target in all.
+all: tests/CMakeFiles/test_servo.dir/all
+
+.PHONY : all
+
+# Build rule for subdir invocation for target.
+tests/CMakeFiles/test_servo.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/car4/Desktop/CAR3/build/CMakeFiles 9
+	$(MAKE) -f CMakeFiles/Makefile2 tests/CMakeFiles/test_servo.dir/all
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/car4/Desktop/CAR3/build/CMakeFiles 0
+.PHONY : tests/CMakeFiles/test_servo.dir/rule
+
+# Convenience name for target.
+test_servo: tests/CMakeFiles/test_servo.dir/rule
+
+.PHONY : test_servo
+
+# clean rule for target.
+tests/CMakeFiles/test_servo.dir/clean:
+	$(MAKE) -f tests/CMakeFiles/test_servo.dir/build.make tests/CMakeFiles/test_servo.dir/clean
+.PHONY : tests/CMakeFiles/test_servo.dir/clean
+
+# clean rule for target.
+clean: tests/CMakeFiles/test_servo.dir/clean
+
+.PHONY : clean
+
+#=============================================================================
 # Target rules for target tests/CMakeFiles/test_camera.dir
 
 # All Build rule for target.
@@ -466,40 +545,41 @@ clean: tests/CMakeFiles/test_camera.dir/clean
 .PHONY : clean
 
 #=============================================================================
-# Target rules for target tests/CMakeFiles/test_servo.dir
+# Target rules for target tests/CMakeFiles/test_position.dir
 
 # All Build rule for target.
-tests/CMakeFiles/test_servo.dir/all: src/CMakeFiles/hardware.dir/all
-tests/CMakeFiles/test_servo.dir/all: src/CMakeFiles/common.dir/all
-	$(MAKE) -f tests/CMakeFiles/test_servo.dir/build.make tests/CMakeFiles/test_servo.dir/depend
-	$(MAKE) -f tests/CMakeFiles/test_servo.dir/build.make tests/CMakeFiles/test_servo.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/car4/Desktop/CAR3/build/CMakeFiles --progress-num=35,36 "Built target test_servo"
-.PHONY : tests/CMakeFiles/test_servo.dir/all
+tests/CMakeFiles/test_position.dir/all: src/CMakeFiles/hardware.dir/all
+tests/CMakeFiles/test_position.dir/all: src/CMakeFiles/common.dir/all
+tests/CMakeFiles/test_position.dir/all: src/CMakeFiles/sensor.dir/all
+	$(MAKE) -f tests/CMakeFiles/test_position.dir/build.make tests/CMakeFiles/test_position.dir/depend
+	$(MAKE) -f tests/CMakeFiles/test_position.dir/build.make tests/CMakeFiles/test_position.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/car4/Desktop/CAR3/build/CMakeFiles --progress-num=35,36 "Built target test_position"
+.PHONY : tests/CMakeFiles/test_position.dir/all
 
 # Include target in all.
-all: tests/CMakeFiles/test_servo.dir/all
+all: tests/CMakeFiles/test_position.dir/all
 
 .PHONY : all
 
 # Build rule for subdir invocation for target.
-tests/CMakeFiles/test_servo.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/car4/Desktop/CAR3/build/CMakeFiles 9
-	$(MAKE) -f CMakeFiles/Makefile2 tests/CMakeFiles/test_servo.dir/all
+tests/CMakeFiles/test_position.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/car4/Desktop/CAR3/build/CMakeFiles 11
+	$(MAKE) -f CMakeFiles/Makefile2 tests/CMakeFiles/test_position.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/car4/Desktop/CAR3/build/CMakeFiles 0
-.PHONY : tests/CMakeFiles/test_servo.dir/rule
+.PHONY : tests/CMakeFiles/test_position.dir/rule
 
 # Convenience name for target.
-test_servo: tests/CMakeFiles/test_servo.dir/rule
+test_position: tests/CMakeFiles/test_position.dir/rule
 
-.PHONY : test_servo
-
-# clean rule for target.
-tests/CMakeFiles/test_servo.dir/clean:
-	$(MAKE) -f tests/CMakeFiles/test_servo.dir/build.make tests/CMakeFiles/test_servo.dir/clean
-.PHONY : tests/CMakeFiles/test_servo.dir/clean
+.PHONY : test_position
 
 # clean rule for target.
-clean: tests/CMakeFiles/test_servo.dir/clean
+tests/CMakeFiles/test_position.dir/clean:
+	$(MAKE) -f tests/CMakeFiles/test_position.dir/build.make tests/CMakeFiles/test_position.dir/clean
+.PHONY : tests/CMakeFiles/test_position.dir/clean
+
+# clean rule for target.
+clean: tests/CMakeFiles/test_position.dir/clean
 
 .PHONY : clean
 
@@ -580,45 +660,6 @@ clean: tests/CMakeFiles/test_bno055.dir/clean
 .PHONY : clean
 
 #=============================================================================
-# Target rules for target tests/CMakeFiles/test_lane_infer.dir
-
-# All Build rule for target.
-tests/CMakeFiles/test_lane_infer.dir/all: src/CMakeFiles/hardware.dir/all
-tests/CMakeFiles/test_lane_infer.dir/all: src/CMakeFiles/common.dir/all
-tests/CMakeFiles/test_lane_infer.dir/all: src/CMakeFiles/perception.dir/all
-	$(MAKE) -f tests/CMakeFiles/test_lane_infer.dir/build.make tests/CMakeFiles/test_lane_infer.dir/depend
-	$(MAKE) -f tests/CMakeFiles/test_lane_infer.dir/build.make tests/CMakeFiles/test_lane_infer.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/car4/Desktop/CAR3/build/CMakeFiles --progress-num=27,28 "Built target test_lane_infer"
-.PHONY : tests/CMakeFiles/test_lane_infer.dir/all
-
-# Include target in all.
-all: tests/CMakeFiles/test_lane_infer.dir/all
-
-.PHONY : all
-
-# Build rule for subdir invocation for target.
-tests/CMakeFiles/test_lane_infer.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/car4/Desktop/CAR3/build/CMakeFiles 12
-	$(MAKE) -f CMakeFiles/Makefile2 tests/CMakeFiles/test_lane_infer.dir/all
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/car4/Desktop/CAR3/build/CMakeFiles 0
-.PHONY : tests/CMakeFiles/test_lane_infer.dir/rule
-
-# Convenience name for target.
-test_lane_infer: tests/CMakeFiles/test_lane_infer.dir/rule
-
-.PHONY : test_lane_infer
-
-# clean rule for target.
-tests/CMakeFiles/test_lane_infer.dir/clean:
-	$(MAKE) -f tests/CMakeFiles/test_lane_infer.dir/build.make tests/CMakeFiles/test_lane_infer.dir/clean
-.PHONY : tests/CMakeFiles/test_lane_infer.dir/clean
-
-# clean rule for target.
-clean: tests/CMakeFiles/test_lane_infer.dir/clean
-
-.PHONY : clean
-
-#=============================================================================
 # Target rules for target tests/CMakeFiles/test_sign_infer.dir
 
 # All Build rule for target.
@@ -627,7 +668,7 @@ tests/CMakeFiles/test_sign_infer.dir/all: src/CMakeFiles/common.dir/all
 tests/CMakeFiles/test_sign_infer.dir/all: src/CMakeFiles/perception.dir/all
 	$(MAKE) -f tests/CMakeFiles/test_sign_infer.dir/build.make tests/CMakeFiles/test_sign_infer.dir/depend
 	$(MAKE) -f tests/CMakeFiles/test_sign_infer.dir/build.make tests/CMakeFiles/test_sign_infer.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/car4/Desktop/CAR3/build/CMakeFiles --progress-num=37,38 "Built target test_sign_infer"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/car4/Desktop/CAR3/build/CMakeFiles --progress-num=39,40 "Built target test_sign_infer"
 .PHONY : tests/CMakeFiles/test_sign_infer.dir/all
 
 # Include target in all.

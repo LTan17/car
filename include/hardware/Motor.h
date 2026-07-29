@@ -28,7 +28,7 @@ public:
      * @brief Gửi một chuỗi lệnh ASCII UART trực tiếp tới driver
      * @param cmd Chuỗi lệnh cần gửi (phải kết thúc bằng \n)
      */
-    void SendCommand(const char* cmd);
+    void SendCommand(const char* cmd, bool IsReadRes = true);
 
     /**
      * @brief Đọc toàn bộ dữ liệu phản hồi từ bộ đệm của driver (nếu có) và log ra console
@@ -82,9 +82,17 @@ public:
      */
     void SetSpeedPositionCms(float PositionCm, float Cms);
 
+    bool GetPositionCm(float* positionCm);
+
 private:
     const char* _device_port;   ///< Lưu đường dẫn cổng kết nối serial
     int _device;                ///< File descriptor quản lý cổng kết nối sau khi open()
+    const float D = 6.5;
+    const float Pi = 3.1416;
+    const uint16_t PulsePerRound = 330;
+
+    bool GetStatus(char *buffer, size_t bufferSize);
+
 };
 
 #endif // MOTOR_H

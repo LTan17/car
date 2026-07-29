@@ -215,17 +215,17 @@ test_lane_sign_infer/fast:
 .PHONY : test_lane_sign_infer/fast
 
 #=============================================================================
-# Target rules for targets named test_camera
+# Target rules for targets named test_lane_infer
 
 # Build rule for target.
-test_camera: cmake_check_build_system
-	$(MAKE) -f CMakeFiles/Makefile2 test_camera
-.PHONY : test_camera
+test_lane_infer: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_lane_infer
+.PHONY : test_lane_infer
 
 # fast build rule for target.
-test_camera/fast:
-	$(MAKE) -f tests/CMakeFiles/test_camera.dir/build.make tests/CMakeFiles/test_camera.dir/build
-.PHONY : test_camera/fast
+test_lane_infer/fast:
+	$(MAKE) -f tests/CMakeFiles/test_lane_infer.dir/build.make tests/CMakeFiles/test_lane_infer.dir/build
+.PHONY : test_lane_infer/fast
 
 #=============================================================================
 # Target rules for targets named test_servo
@@ -239,6 +239,32 @@ test_servo: cmake_check_build_system
 test_servo/fast:
 	$(MAKE) -f tests/CMakeFiles/test_servo.dir/build.make tests/CMakeFiles/test_servo.dir/build
 .PHONY : test_servo/fast
+
+#=============================================================================
+# Target rules for targets named test_camera
+
+# Build rule for target.
+test_camera: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_camera
+.PHONY : test_camera
+
+# fast build rule for target.
+test_camera/fast:
+	$(MAKE) -f tests/CMakeFiles/test_camera.dir/build.make tests/CMakeFiles/test_camera.dir/build
+.PHONY : test_camera/fast
+
+#=============================================================================
+# Target rules for targets named test_position
+
+# Build rule for target.
+test_position: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_position
+.PHONY : test_position
+
+# fast build rule for target.
+test_position/fast:
+	$(MAKE) -f tests/CMakeFiles/test_position.dir/build.make tests/CMakeFiles/test_position.dir/build
+.PHONY : test_position/fast
 
 #=============================================================================
 # Target rules for targets named test_motor
@@ -265,19 +291,6 @@ test_bno055: cmake_check_build_system
 test_bno055/fast:
 	$(MAKE) -f tests/CMakeFiles/test_bno055.dir/build.make tests/CMakeFiles/test_bno055.dir/build
 .PHONY : test_bno055/fast
-
-#=============================================================================
-# Target rules for targets named test_lane_infer
-
-# Build rule for target.
-test_lane_infer: cmake_check_build_system
-	$(MAKE) -f CMakeFiles/Makefile2 test_lane_infer
-.PHONY : test_lane_infer
-
-# fast build rule for target.
-test_lane_infer/fast:
-	$(MAKE) -f tests/CMakeFiles/test_lane_infer.dir/build.make tests/CMakeFiles/test_lane_infer.dir/build
-.PHONY : test_lane_infer/fast
 
 #=============================================================================
 # Target rules for targets named test_sign_infer
@@ -348,11 +361,12 @@ help:
 	@echo "... perception"
 	@echo "... control"
 	@echo "... test_lane_sign_infer"
-	@echo "... test_camera"
+	@echo "... test_lane_infer"
 	@echo "... test_servo"
+	@echo "... test_camera"
+	@echo "... test_position"
 	@echo "... test_motor"
 	@echo "... test_bno055"
-	@echo "... test_lane_infer"
 	@echo "... test_sign_infer"
 	@echo "... test_oled"
 	@echo "... main.o"
