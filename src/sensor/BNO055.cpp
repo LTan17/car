@@ -1,5 +1,5 @@
 #include "sensor/BNO055.h"
-
+#include <iostream>
 #include <cerrno>
 #include <cstdlib>
 #include <cerrno>
@@ -125,19 +125,18 @@ bool BNO055::initialize(std::chrono::milliseconds timeout)
 
     initialized_ = true;
 
-    // A missing calibration file is not an initialization failure.
     std::ifstream check(calibrationFile_);
+
     if (check.good())
     {
         check.close();
+
         if (!loadCalibrationFromFile())
         {
-            close();
-            return false;
+            clearError();
+            std::cerr << "Warning: The calibration file is invalid. \n";
         }
     }
-
-    clearError();
     return true;
 }
 

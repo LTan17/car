@@ -201,6 +201,123 @@ control/fast:
 	$(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/build
 .PHONY : control/fast
 
+#=============================================================================
+# Target rules for targets named test_lane_sign_infer
+
+# Build rule for target.
+test_lane_sign_infer: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_lane_sign_infer
+.PHONY : test_lane_sign_infer
+
+# fast build rule for target.
+test_lane_sign_infer/fast:
+	$(MAKE) -f tests/CMakeFiles/test_lane_sign_infer.dir/build.make tests/CMakeFiles/test_lane_sign_infer.dir/build
+.PHONY : test_lane_sign_infer/fast
+
+#=============================================================================
+# Target rules for targets named test_lane_infer
+
+# Build rule for target.
+test_lane_infer: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_lane_infer
+.PHONY : test_lane_infer
+
+# fast build rule for target.
+test_lane_infer/fast:
+	$(MAKE) -f tests/CMakeFiles/test_lane_infer.dir/build.make tests/CMakeFiles/test_lane_infer.dir/build
+.PHONY : test_lane_infer/fast
+
+#=============================================================================
+# Target rules for targets named test_servo
+
+# Build rule for target.
+test_servo: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_servo
+.PHONY : test_servo
+
+# fast build rule for target.
+test_servo/fast:
+	$(MAKE) -f tests/CMakeFiles/test_servo.dir/build.make tests/CMakeFiles/test_servo.dir/build
+.PHONY : test_servo/fast
+
+#=============================================================================
+# Target rules for targets named test_camera
+
+# Build rule for target.
+test_camera: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_camera
+.PHONY : test_camera
+
+# fast build rule for target.
+test_camera/fast:
+	$(MAKE) -f tests/CMakeFiles/test_camera.dir/build.make tests/CMakeFiles/test_camera.dir/build
+.PHONY : test_camera/fast
+
+#=============================================================================
+# Target rules for targets named test_position
+
+# Build rule for target.
+test_position: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_position
+.PHONY : test_position
+
+# fast build rule for target.
+test_position/fast:
+	$(MAKE) -f tests/CMakeFiles/test_position.dir/build.make tests/CMakeFiles/test_position.dir/build
+.PHONY : test_position/fast
+
+#=============================================================================
+# Target rules for targets named test_motor
+
+# Build rule for target.
+test_motor: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_motor
+.PHONY : test_motor
+
+# fast build rule for target.
+test_motor/fast:
+	$(MAKE) -f tests/CMakeFiles/test_motor.dir/build.make tests/CMakeFiles/test_motor.dir/build
+.PHONY : test_motor/fast
+
+#=============================================================================
+# Target rules for targets named test_bno055
+
+# Build rule for target.
+test_bno055: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_bno055
+.PHONY : test_bno055
+
+# fast build rule for target.
+test_bno055/fast:
+	$(MAKE) -f tests/CMakeFiles/test_bno055.dir/build.make tests/CMakeFiles/test_bno055.dir/build
+.PHONY : test_bno055/fast
+
+#=============================================================================
+# Target rules for targets named test_sign_infer
+
+# Build rule for target.
+test_sign_infer: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_sign_infer
+.PHONY : test_sign_infer
+
+# fast build rule for target.
+test_sign_infer/fast:
+	$(MAKE) -f tests/CMakeFiles/test_sign_infer.dir/build.make tests/CMakeFiles/test_sign_infer.dir/build
+.PHONY : test_sign_infer/fast
+
+#=============================================================================
+# Target rules for targets named test_oled
+
+# Build rule for target.
+test_oled: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_oled
+.PHONY : test_oled
+
+# fast build rule for target.
+test_oled/fast:
+	$(MAKE) -f tests/CMakeFiles/test_oled.dir/build.make tests/CMakeFiles/test_oled.dir/build
+.PHONY : test_oled/fast
+
 main.o: main.cpp.o
 
 .PHONY : main.o
@@ -243,6 +360,15 @@ help:
 	@echo "... sensor"
 	@echo "... perception"
 	@echo "... control"
+	@echo "... test_lane_sign_infer"
+	@echo "... test_lane_infer"
+	@echo "... test_servo"
+	@echo "... test_camera"
+	@echo "... test_position"
+	@echo "... test_motor"
+	@echo "... test_bno055"
+	@echo "... test_sign_infer"
+	@echo "... test_oled"
 	@echo "... main.o"
 	@echo "... main.i"
 	@echo "... main.s"

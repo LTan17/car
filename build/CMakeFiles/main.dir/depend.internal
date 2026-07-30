@@ -117,12 +117,12 @@ CMakeFiles/main.dir/main.cpp.o
  /usr/include/opencv4/opencv2/video/background_segm.hpp
  /usr/include/opencv4/opencv2/video/tracking.hpp
  /usr/include/opencv4/opencv2/videoio.hpp
- /usr/local/cuda-10.2/targets/aarch64-linux/include/builtin_types.h
- /usr/local/cuda-10.2/targets/aarch64-linux/include/crt/host_defines.h
- /usr/local/cuda-10.2/targets/aarch64-linux/include/cuda_device_runtime_api.h
- /usr/local/cuda-10.2/targets/aarch64-linux/include/cuda_runtime_api.h
- /usr/local/cuda-10.2/targets/aarch64-linux/include/device_types.h
- /usr/local/cuda-10.2/targets/aarch64-linux/include/driver_types.h
- /usr/local/cuda-10.2/targets/aarch64-linux/include/surface_types.h
- /usr/local/cuda-10.2/targets/aarch64-linux/include/texture_types.h
- /usr/local/cuda-10.2/targets/aarch64-linux/include/vector_types.h
+ /usr/local/cuda/include/builtin_types.h
+ /usr/local/cuda/include/crt/host_defines.h
+ /usr/local/cuda/include/cuda_device_runtime_api.h
+ /usr/local/cuda/include/cuda_runtime_api.h
+ /usr/local/cuda/include/device_types.h
+ /usr/local/cuda/include/driver_types.h
+ /usr/local/cuda/include/surface_types.h
+ /usr/local/cuda/include/texture_types.h
+ /usr/local/cuda/include/vector_types.h
