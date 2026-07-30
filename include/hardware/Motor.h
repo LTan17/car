@@ -5,13 +5,14 @@
 #include <cstdint>
 #include <termios.h>
 
-class Motor {
+class Motor
+{
 public:
     /**
      * @brief Khởi tạo đối tượng Motor với đường dẫn cổng kết nối
      * @param device_port Đường dẫn tới cổng serial (\
      */
-    Motor(const char* device_port = "/dev/ttyTHS1") : _device_port(device_port), _device(-1) {}
+    Motor(const char * = "/dev/ttyTHS1") : _device_port(device_port), _device(-1) {}
 
     /**
      * @brief Giải phóng tài nguyên và đóng cổng kết nối nếu đang mở
@@ -28,7 +29,7 @@ public:
      * @brief Gửi một chuỗi lệnh ASCII UART trực tiếp tới driver
      * @param cmd Chuỗi lệnh cần gửi (phải kết thúc bằng \n)
      */
-    void SendCommand(const char* cmd);
+    void SendCommand(const char *cmd);
 
     /**
      * @brief Đọc toàn bộ dữ liệu phản hồi từ bộ đệm của driver (nếu có) và log ra console
@@ -83,8 +84,8 @@ public:
     void SetSpeedPositionCms(float PositionCm, float Cms);
 
 private:
-    const char* _device_port;   ///< Lưu đường dẫn cổng kết nối serial
-    int _device;                ///< File descriptor quản lý cổng kết nối sau khi open()
+    const char *_device_port; ///< Lưu đường dẫn cổng kết nối serial
+    int _device;              ///< File descriptor quản lý cổng kết nối sau khi open()
 };
 
 #endif // MOTOR_H

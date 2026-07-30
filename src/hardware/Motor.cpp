@@ -52,7 +52,7 @@ bool Motor::Init()
     return true;
 }
 
-void Motor::SendCommand(const char* cmd)
+void Motor::SendCommand(const char *cmd)
 {
     if (_device < 0)
     {
@@ -120,10 +120,13 @@ void Motor::SaveAndResetDriver()
 void Motor::SendInitCommand()
 {
     SendCommand("N1 O K1\n");
+    usleep(20000);
     SendCommand("N1 O D1\n");
+    usleep(20000);
     SendCommand("N1 $008=0\n");
+    usleep(20000);
     SendCommand("N1 $002=700\n");
-
+    usleep(20000);
     SetMode(1);
     SaveAndResetDriver();
     SendCommand("N1 O U C r\n");
