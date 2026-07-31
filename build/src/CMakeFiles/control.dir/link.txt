@@ -1,2 +1,2 @@
-/usr/bin/ar qc libcontrol.a  CMakeFiles/control.dir/Control.cpp.o
+/usr/bin/ar qc libcontrol.a  CMakeFiles/control.dir/control/LaneController.cpp.o CMakeFiles/control.dir/control/ManeuverController.cpp.o CMakeFiles/control.dir/control/VehicleController.cpp.o
 /usr/bin/ranlib libcontrol.a

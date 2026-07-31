@@ -11,6 +11,7 @@ set(CMAKE_MAKEFILE_DEPENDS
   "CMakeFiles/3.10.2/CMakeCXXCompiler.cmake"
   "CMakeFiles/3.10.2/CMakeSystem.cmake"
   "../src/CMakeLists.txt"
+  "../tests/CMakeLists.txt"
   "/usr/lib/aarch64-linux-gnu/cmake/opencv4/OpenCVConfig-version.cmake"
   "/usr/lib/aarch64-linux-gnu/cmake/opencv4/OpenCVConfig.cmake"
   "/usr/lib/aarch64-linux-gnu/cmake/opencv4/OpenCVModules-release.cmake"
@@ -48,16 +49,25 @@ set(CMAKE_MAKEFILE_OUTPUTS
 set(CMAKE_MAKEFILE_PRODUCTS
   "CMakeFiles/CMakeDirectoryInformation.cmake"
   "src/CMakeFiles/CMakeDirectoryInformation.cmake"
+  "tests/CMakeFiles/CMakeDirectoryInformation.cmake"
   )
 
 # Dependency information for all targets:
 set(CMAKE_DEPEND_INFO_FILES
   "CMakeFiles/main.dir/DependInfo.cmake"
-  "src/CMakeFiles/controller.dir/DependInfo.cmake"
-  "src/CMakeFiles/motor.dir/DependInfo.cmake"
-  "src/CMakeFiles/lane.dir/DependInfo.cmake"
-  "src/CMakeFiles/servo.dir/DependInfo.cmake"
-  "src/CMakeFiles/camera.dir/DependInfo.cmake"
-  "src/CMakeFiles/sign.dir/DependInfo.cmake"
-  "src/CMakeFiles/oled.dir/DependInfo.cmake"
+  "src/CMakeFiles/hardware.dir/DependInfo.cmake"
+  "src/CMakeFiles/app_core.dir/DependInfo.cmake"
+  "src/CMakeFiles/common.dir/DependInfo.cmake"
+  "src/CMakeFiles/sensor.dir/DependInfo.cmake"
+  "src/CMakeFiles/perception.dir/DependInfo.cmake"
+  "src/CMakeFiles/control.dir/DependInfo.cmake"
+  "tests/CMakeFiles/test_lane_sign_infer.dir/DependInfo.cmake"
+  "tests/CMakeFiles/test_lane_infer.dir/DependInfo.cmake"
+  "tests/CMakeFiles/test_servo.dir/DependInfo.cmake"
+  "tests/CMakeFiles/test_camera.dir/DependInfo.cmake"
+  "tests/CMakeFiles/test_position.dir/DependInfo.cmake"
+  "tests/CMakeFiles/test_motor.dir/DependInfo.cmake"
+  "tests/CMakeFiles/test_bno055.dir/DependInfo.cmake"
+  "tests/CMakeFiles/test_sign_infer.dir/DependInfo.cmake"
+  "tests/CMakeFiles/test_oled.dir/DependInfo.cmake"
   )

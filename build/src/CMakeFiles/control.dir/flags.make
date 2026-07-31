@@ -6,5 +6,5 @@ CXX_FLAGS =   -std=gnu++1z
 
 CXX_DEFINES = 
 
-CXX_INCLUDES = -I/home/car4/Desktop/CAR3/src/../include -isystem /usr/include/opencv4 
+CXX_INCLUDES = -I/home/car4/Desktop/CAR3/src/../include -isystem /usr/include/opencv4 -I/usr/local/cuda/include 
 

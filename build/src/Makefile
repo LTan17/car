@@ -111,298 +111,472 @@ depend:
 .PHONY : depend
 
 # Convenience name for target.
-src/CMakeFiles/controller.dir/rule:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/controller.dir/rule
-.PHONY : src/CMakeFiles/controller.dir/rule
+src/CMakeFiles/hardware.dir/rule:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/hardware.dir/rule
+.PHONY : src/CMakeFiles/hardware.dir/rule
 
 # Convenience name for target.
-controller: src/CMakeFiles/controller.dir/rule
+hardware: src/CMakeFiles/hardware.dir/rule
 
-.PHONY : controller
+.PHONY : hardware
 
 # fast build rule for target.
-controller/fast:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/controller.dir/build.make src/CMakeFiles/controller.dir/build
-.PHONY : controller/fast
+hardware/fast:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/build
+.PHONY : hardware/fast
 
 # Convenience name for target.
-src/CMakeFiles/motor.dir/rule:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/motor.dir/rule
-.PHONY : src/CMakeFiles/motor.dir/rule
+src/CMakeFiles/app_core.dir/rule:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/app_core.dir/rule
+.PHONY : src/CMakeFiles/app_core.dir/rule
 
 # Convenience name for target.
-motor: src/CMakeFiles/motor.dir/rule
+app_core: src/CMakeFiles/app_core.dir/rule
 
-.PHONY : motor
+.PHONY : app_core
 
 # fast build rule for target.
-motor/fast:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/motor.dir/build.make src/CMakeFiles/motor.dir/build
-.PHONY : motor/fast
+app_core/fast:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/app_core.dir/build.make src/CMakeFiles/app_core.dir/build
+.PHONY : app_core/fast
 
 # Convenience name for target.
-src/CMakeFiles/lane.dir/rule:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/lane.dir/rule
-.PHONY : src/CMakeFiles/lane.dir/rule
+src/CMakeFiles/common.dir/rule:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/common.dir/rule
+.PHONY : src/CMakeFiles/common.dir/rule
 
 # Convenience name for target.
-lane: src/CMakeFiles/lane.dir/rule
+common: src/CMakeFiles/common.dir/rule
 
-.PHONY : lane
+.PHONY : common
 
 # fast build rule for target.
-lane/fast:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/lane.dir/build.make src/CMakeFiles/lane.dir/build
-.PHONY : lane/fast
+common/fast:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/common.dir/build.make src/CMakeFiles/common.dir/build
+.PHONY : common/fast
 
 # Convenience name for target.
-src/CMakeFiles/servo.dir/rule:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/servo.dir/rule
-.PHONY : src/CMakeFiles/servo.dir/rule
+src/CMakeFiles/sensor.dir/rule:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/sensor.dir/rule
+.PHONY : src/CMakeFiles/sensor.dir/rule
 
 # Convenience name for target.
-servo: src/CMakeFiles/servo.dir/rule
+sensor: src/CMakeFiles/sensor.dir/rule
 
-.PHONY : servo
+.PHONY : sensor
 
 # fast build rule for target.
-servo/fast:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/servo.dir/build.make src/CMakeFiles/servo.dir/build
-.PHONY : servo/fast
+sensor/fast:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/build
+.PHONY : sensor/fast
 
 # Convenience name for target.
-src/CMakeFiles/camera.dir/rule:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/camera.dir/rule
-.PHONY : src/CMakeFiles/camera.dir/rule
+src/CMakeFiles/perception.dir/rule:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/perception.dir/rule
+.PHONY : src/CMakeFiles/perception.dir/rule
 
 # Convenience name for target.
-camera: src/CMakeFiles/camera.dir/rule
+perception: src/CMakeFiles/perception.dir/rule
 
-.PHONY : camera
+.PHONY : perception
 
 # fast build rule for target.
-camera/fast:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/camera.dir/build.make src/CMakeFiles/camera.dir/build
-.PHONY : camera/fast
+perception/fast:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/perception.dir/build.make src/CMakeFiles/perception.dir/build
+.PHONY : perception/fast
 
 # Convenience name for target.
-src/CMakeFiles/sign.dir/rule:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/sign.dir/rule
-.PHONY : src/CMakeFiles/sign.dir/rule
+src/CMakeFiles/control.dir/rule:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/control.dir/rule
+.PHONY : src/CMakeFiles/control.dir/rule
 
 # Convenience name for target.
-sign: src/CMakeFiles/sign.dir/rule
+control: src/CMakeFiles/control.dir/rule
 
-.PHONY : sign
+.PHONY : control
 
 # fast build rule for target.
-sign/fast:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sign.dir/build.make src/CMakeFiles/sign.dir/build
-.PHONY : sign/fast
+control/fast:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/build
+.PHONY : control/fast
 
-# Convenience name for target.
-src/CMakeFiles/oled.dir/rule:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/oled.dir/rule
-.PHONY : src/CMakeFiles/oled.dir/rule
+app/App.o: app/App.cpp.o
 
-# Convenience name for target.
-oled: src/CMakeFiles/oled.dir/rule
-
-.PHONY : oled
-
-# fast build rule for target.
-oled/fast:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/oled.dir/build.make src/CMakeFiles/oled.dir/build
-.PHONY : oled/fast
-
-Camera.o: Camera.cpp.o
-
-.PHONY : Camera.o
+.PHONY : app/App.o
 
 # target to build an object file
-Camera.cpp.o:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/camera.dir/build.make src/CMakeFiles/camera.dir/Camera.cpp.o
-.PHONY : Camera.cpp.o
+app/App.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/app_core.dir/build.make src/CMakeFiles/app_core.dir/app/App.cpp.o
+.PHONY : app/App.cpp.o
 
-Camera.i: Camera.cpp.i
+app/App.i: app/App.cpp.i
 
-.PHONY : Camera.i
+.PHONY : app/App.i
 
 # target to preprocess a source file
-Camera.cpp.i:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/camera.dir/build.make src/CMakeFiles/camera.dir/Camera.cpp.i
-.PHONY : Camera.cpp.i
+app/App.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/app_core.dir/build.make src/CMakeFiles/app_core.dir/app/App.cpp.i
+.PHONY : app/App.cpp.i
 
-Camera.s: Camera.cpp.s
+app/App.s: app/App.cpp.s
 
-.PHONY : Camera.s
+.PHONY : app/App.s
 
 # target to generate assembly for a file
-Camera.cpp.s:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/camera.dir/build.make src/CMakeFiles/camera.dir/Camera.cpp.s
-.PHONY : Camera.cpp.s
+app/App.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/app_core.dir/build.make src/CMakeFiles/app_core.dir/app/App.cpp.s
+.PHONY : app/App.cpp.s
 
-Lane.o: Lane.cpp.o
+app/SystemMonitor.o: app/SystemMonitor.cpp.o
 
-.PHONY : Lane.o
+.PHONY : app/SystemMonitor.o
 
 # target to build an object file
-Lane.cpp.o:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/lane.dir/build.make src/CMakeFiles/lane.dir/Lane.cpp.o
-.PHONY : Lane.cpp.o
+app/SystemMonitor.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/app_core.dir/build.make src/CMakeFiles/app_core.dir/app/SystemMonitor.cpp.o
+.PHONY : app/SystemMonitor.cpp.o
 
-Lane.i: Lane.cpp.i
+app/SystemMonitor.i: app/SystemMonitor.cpp.i
 
-.PHONY : Lane.i
+.PHONY : app/SystemMonitor.i
 
 # target to preprocess a source file
-Lane.cpp.i:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/lane.dir/build.make src/CMakeFiles/lane.dir/Lane.cpp.i
-.PHONY : Lane.cpp.i
+app/SystemMonitor.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/app_core.dir/build.make src/CMakeFiles/app_core.dir/app/SystemMonitor.cpp.i
+.PHONY : app/SystemMonitor.cpp.i
 
-Lane.s: Lane.cpp.s
+app/SystemMonitor.s: app/SystemMonitor.cpp.s
 
-.PHONY : Lane.s
+.PHONY : app/SystemMonitor.s
 
 # target to generate assembly for a file
-Lane.cpp.s:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/lane.dir/build.make src/CMakeFiles/lane.dir/Lane.cpp.s
-.PHONY : Lane.cpp.s
+app/SystemMonitor.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/app_core.dir/build.make src/CMakeFiles/app_core.dir/app/SystemMonitor.cpp.s
+.PHONY : app/SystemMonitor.cpp.s
 
-LaneController.o: LaneController.cpp.o
+app/UI.o: app/UI.cpp.o
 
-.PHONY : LaneController.o
+.PHONY : app/UI.o
 
 # target to build an object file
-LaneController.cpp.o:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/controller.dir/build.make src/CMakeFiles/controller.dir/LaneController.cpp.o
-.PHONY : LaneController.cpp.o
+app/UI.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/app_core.dir/build.make src/CMakeFiles/app_core.dir/app/UI.cpp.o
+.PHONY : app/UI.cpp.o
 
-LaneController.i: LaneController.cpp.i
+app/UI.i: app/UI.cpp.i
 
-.PHONY : LaneController.i
+.PHONY : app/UI.i
 
 # target to preprocess a source file
-LaneController.cpp.i:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/controller.dir/build.make src/CMakeFiles/controller.dir/LaneController.cpp.i
-.PHONY : LaneController.cpp.i
+app/UI.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/app_core.dir/build.make src/CMakeFiles/app_core.dir/app/UI.cpp.i
+.PHONY : app/UI.cpp.i
 
-LaneController.s: LaneController.cpp.s
+app/UI.s: app/UI.cpp.s
 
-.PHONY : LaneController.s
+.PHONY : app/UI.s
 
 # target to generate assembly for a file
-LaneController.cpp.s:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/controller.dir/build.make src/CMakeFiles/controller.dir/LaneController.cpp.s
-.PHONY : LaneController.cpp.s
+app/UI.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/app_core.dir/build.make src/CMakeFiles/app_core.dir/app/UI.cpp.s
+.PHONY : app/UI.cpp.s
 
-Motor.o: Motor.cpp.o
+common/Logger.o: common/Logger.cpp.o
 
-.PHONY : Motor.o
+.PHONY : common/Logger.o
 
 # target to build an object file
-Motor.cpp.o:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/motor.dir/build.make src/CMakeFiles/motor.dir/Motor.cpp.o
-.PHONY : Motor.cpp.o
+common/Logger.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/common.dir/build.make src/CMakeFiles/common.dir/common/Logger.cpp.o
+.PHONY : common/Logger.cpp.o
 
-Motor.i: Motor.cpp.i
+common/Logger.i: common/Logger.cpp.i
 
-.PHONY : Motor.i
+.PHONY : common/Logger.i
 
 # target to preprocess a source file
-Motor.cpp.i:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/motor.dir/build.make src/CMakeFiles/motor.dir/Motor.cpp.i
-.PHONY : Motor.cpp.i
+common/Logger.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/common.dir/build.make src/CMakeFiles/common.dir/common/Logger.cpp.i
+.PHONY : common/Logger.cpp.i
 
-Motor.s: Motor.cpp.s
+common/Logger.s: common/Logger.cpp.s
 
-.PHONY : Motor.s
+.PHONY : common/Logger.s
 
 # target to generate assembly for a file
-Motor.cpp.s:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/motor.dir/build.make src/CMakeFiles/motor.dir/Motor.cpp.s
-.PHONY : Motor.cpp.s
+common/Logger.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/common.dir/build.make src/CMakeFiles/common.dir/common/Logger.cpp.s
+.PHONY : common/Logger.cpp.s
 
-SH1106.o: SH1106.cpp.o
+control/LaneController.o: control/LaneController.cpp.o
 
-.PHONY : SH1106.o
+.PHONY : control/LaneController.o
 
 # target to build an object file
-SH1106.cpp.o:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/oled.dir/build.make src/CMakeFiles/oled.dir/SH1106.cpp.o
-.PHONY : SH1106.cpp.o
+control/LaneController.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/control/LaneController.cpp.o
+.PHONY : control/LaneController.cpp.o
 
-SH1106.i: SH1106.cpp.i
+control/LaneController.i: control/LaneController.cpp.i
 
-.PHONY : SH1106.i
+.PHONY : control/LaneController.i
 
 # target to preprocess a source file
-SH1106.cpp.i:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/oled.dir/build.make src/CMakeFiles/oled.dir/SH1106.cpp.i
-.PHONY : SH1106.cpp.i
+control/LaneController.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/control/LaneController.cpp.i
+.PHONY : control/LaneController.cpp.i
 
-SH1106.s: SH1106.cpp.s
+control/LaneController.s: control/LaneController.cpp.s
 
-.PHONY : SH1106.s
+.PHONY : control/LaneController.s
 
 # target to generate assembly for a file
-SH1106.cpp.s:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/oled.dir/build.make src/CMakeFiles/oled.dir/SH1106.cpp.s
-.PHONY : SH1106.cpp.s
+control/LaneController.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/control/LaneController.cpp.s
+.PHONY : control/LaneController.cpp.s
 
-Servo.o: Servo.cpp.o
+control/ManeuverController.o: control/ManeuverController.cpp.o
 
-.PHONY : Servo.o
+.PHONY : control/ManeuverController.o
 
 # target to build an object file
-Servo.cpp.o:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/servo.dir/build.make src/CMakeFiles/servo.dir/Servo.cpp.o
-.PHONY : Servo.cpp.o
+control/ManeuverController.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/control/ManeuverController.cpp.o
+.PHONY : control/ManeuverController.cpp.o
 
-Servo.i: Servo.cpp.i
+control/ManeuverController.i: control/ManeuverController.cpp.i
 
-.PHONY : Servo.i
+.PHONY : control/ManeuverController.i
 
 # target to preprocess a source file
-Servo.cpp.i:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/servo.dir/build.make src/CMakeFiles/servo.dir/Servo.cpp.i
-.PHONY : Servo.cpp.i
+control/ManeuverController.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/control/ManeuverController.cpp.i
+.PHONY : control/ManeuverController.cpp.i
 
-Servo.s: Servo.cpp.s
+control/ManeuverController.s: control/ManeuverController.cpp.s
 
-.PHONY : Servo.s
+.PHONY : control/ManeuverController.s
 
 # target to generate assembly for a file
-Servo.cpp.s:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/servo.dir/build.make src/CMakeFiles/servo.dir/Servo.cpp.s
-.PHONY : Servo.cpp.s
+control/ManeuverController.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/control/ManeuverController.cpp.s
+.PHONY : control/ManeuverController.cpp.s
 
-Sign.o: Sign.cpp.o
+control/VehicleController.o: control/VehicleController.cpp.o
 
-.PHONY : Sign.o
+.PHONY : control/VehicleController.o
 
 # target to build an object file
-Sign.cpp.o:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sign.dir/build.make src/CMakeFiles/sign.dir/Sign.cpp.o
-.PHONY : Sign.cpp.o
+control/VehicleController.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/control/VehicleController.cpp.o
+.PHONY : control/VehicleController.cpp.o
 
-Sign.i: Sign.cpp.i
+control/VehicleController.i: control/VehicleController.cpp.i
 
-.PHONY : Sign.i
+.PHONY : control/VehicleController.i
 
 # target to preprocess a source file
-Sign.cpp.i:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sign.dir/build.make src/CMakeFiles/sign.dir/Sign.cpp.i
-.PHONY : Sign.cpp.i
+control/VehicleController.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/control/VehicleController.cpp.i
+.PHONY : control/VehicleController.cpp.i
 
-Sign.s: Sign.cpp.s
+control/VehicleController.s: control/VehicleController.cpp.s
 
-.PHONY : Sign.s
+.PHONY : control/VehicleController.s
 
 # target to generate assembly for a file
-Sign.cpp.s:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sign.dir/build.make src/CMakeFiles/sign.dir/Sign.cpp.s
-.PHONY : Sign.cpp.s
+control/VehicleController.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/control/VehicleController.cpp.s
+.PHONY : control/VehicleController.cpp.s
+
+hardware/Camera.o: hardware/Camera.cpp.o
+
+.PHONY : hardware/Camera.o
+
+# target to build an object file
+hardware/Camera.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/hardware/Camera.cpp.o
+.PHONY : hardware/Camera.cpp.o
+
+hardware/Camera.i: hardware/Camera.cpp.i
+
+.PHONY : hardware/Camera.i
+
+# target to preprocess a source file
+hardware/Camera.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/hardware/Camera.cpp.i
+.PHONY : hardware/Camera.cpp.i
+
+hardware/Camera.s: hardware/Camera.cpp.s
+
+.PHONY : hardware/Camera.s
+
+# target to generate assembly for a file
+hardware/Camera.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/hardware/Camera.cpp.s
+.PHONY : hardware/Camera.cpp.s
+
+hardware/Motor.o: hardware/Motor.cpp.o
+
+.PHONY : hardware/Motor.o
+
+# target to build an object file
+hardware/Motor.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/hardware/Motor.cpp.o
+.PHONY : hardware/Motor.cpp.o
+
+hardware/Motor.i: hardware/Motor.cpp.i
+
+.PHONY : hardware/Motor.i
+
+# target to preprocess a source file
+hardware/Motor.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/hardware/Motor.cpp.i
+.PHONY : hardware/Motor.cpp.i
+
+hardware/Motor.s: hardware/Motor.cpp.s
+
+.PHONY : hardware/Motor.s
+
+# target to generate assembly for a file
+hardware/Motor.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/hardware/Motor.cpp.s
+.PHONY : hardware/Motor.cpp.s
+
+hardware/SH1106.o: hardware/SH1106.cpp.o
+
+.PHONY : hardware/SH1106.o
+
+# target to build an object file
+hardware/SH1106.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/hardware/SH1106.cpp.o
+.PHONY : hardware/SH1106.cpp.o
+
+hardware/SH1106.i: hardware/SH1106.cpp.i
+
+.PHONY : hardware/SH1106.i
+
+# target to preprocess a source file
+hardware/SH1106.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/hardware/SH1106.cpp.i
+.PHONY : hardware/SH1106.cpp.i
+
+hardware/SH1106.s: hardware/SH1106.cpp.s
+
+.PHONY : hardware/SH1106.s
+
+# target to generate assembly for a file
+hardware/SH1106.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/hardware/SH1106.cpp.s
+.PHONY : hardware/SH1106.cpp.s
+
+hardware/Servo.o: hardware/Servo.cpp.o
+
+.PHONY : hardware/Servo.o
+
+# target to build an object file
+hardware/Servo.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/hardware/Servo.cpp.o
+.PHONY : hardware/Servo.cpp.o
+
+hardware/Servo.i: hardware/Servo.cpp.i
+
+.PHONY : hardware/Servo.i
+
+# target to preprocess a source file
+hardware/Servo.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/hardware/Servo.cpp.i
+.PHONY : hardware/Servo.cpp.i
+
+hardware/Servo.s: hardware/Servo.cpp.s
+
+.PHONY : hardware/Servo.s
+
+# target to generate assembly for a file
+hardware/Servo.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/hardware/Servo.cpp.s
+.PHONY : hardware/Servo.cpp.s
+
+perception/LanePerception.o: perception/LanePerception.cpp.o
+
+.PHONY : perception/LanePerception.o
+
+# target to build an object file
+perception/LanePerception.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/perception.dir/build.make src/CMakeFiles/perception.dir/perception/LanePerception.cpp.o
+.PHONY : perception/LanePerception.cpp.o
+
+perception/LanePerception.i: perception/LanePerception.cpp.i
+
+.PHONY : perception/LanePerception.i
+
+# target to preprocess a source file
+perception/LanePerception.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/perception.dir/build.make src/CMakeFiles/perception.dir/perception/LanePerception.cpp.i
+.PHONY : perception/LanePerception.cpp.i
+
+perception/LanePerception.s: perception/LanePerception.cpp.s
+
+.PHONY : perception/LanePerception.s
+
+# target to generate assembly for a file
+perception/LanePerception.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/perception.dir/build.make src/CMakeFiles/perception.dir/perception/LanePerception.cpp.s
+.PHONY : perception/LanePerception.cpp.s
+
+perception/SignPerception.o: perception/SignPerception.cpp.o
+
+.PHONY : perception/SignPerception.o
+
+# target to build an object file
+perception/SignPerception.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/perception.dir/build.make src/CMakeFiles/perception.dir/perception/SignPerception.cpp.o
+.PHONY : perception/SignPerception.cpp.o
+
+perception/SignPerception.i: perception/SignPerception.cpp.i
+
+.PHONY : perception/SignPerception.i
+
+# target to preprocess a source file
+perception/SignPerception.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/perception.dir/build.make src/CMakeFiles/perception.dir/perception/SignPerception.cpp.i
+.PHONY : perception/SignPerception.cpp.i
+
+perception/SignPerception.s: perception/SignPerception.cpp.s
+
+.PHONY : perception/SignPerception.s
+
+# target to generate assembly for a file
+perception/SignPerception.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/perception.dir/build.make src/CMakeFiles/perception.dir/perception/SignPerception.cpp.s
+.PHONY : perception/SignPerception.cpp.s
+
+sensor/BNO055.o: sensor/BNO055.cpp.o
+
+.PHONY : sensor/BNO055.o
+
+# target to build an object file
+sensor/BNO055.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/BNO055.cpp.o
+.PHONY : sensor/BNO055.cpp.o
+
+sensor/BNO055.i: sensor/BNO055.cpp.i
+
+.PHONY : sensor/BNO055.i
+
+# target to preprocess a source file
+sensor/BNO055.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/BNO055.cpp.i
+.PHONY : sensor/BNO055.cpp.i
+
+sensor/BNO055.s: sensor/BNO055.cpp.s
+
+.PHONY : sensor/BNO055.s
+
+# target to generate assembly for a file
+sensor/BNO055.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/BNO055.cpp.s
+.PHONY : sensor/BNO055.cpp.s
 
 # Help Target
 help:
@@ -412,34 +586,54 @@ help:
 	@echo "... depend"
 	@echo "... rebuild_cache"
 	@echo "... edit_cache"
-	@echo "... controller"
-	@echo "... motor"
-	@echo "... lane"
-	@echo "... servo"
-	@echo "... camera"
-	@echo "... sign"
-	@echo "... oled"
-	@echo "... Camera.o"
-	@echo "... Camera.i"
-	@echo "... Camera.s"
-	@echo "... Lane.o"
-	@echo "... Lane.i"
-	@echo "... Lane.s"
-	@echo "... LaneController.o"
-	@echo "... LaneController.i"
-	@echo "... LaneController.s"
-	@echo "... Motor.o"
-	@echo "... Motor.i"
-	@echo "... Motor.s"
-	@echo "... SH1106.o"
-	@echo "... SH1106.i"
-	@echo "... SH1106.s"
-	@echo "... Servo.o"
-	@echo "... Servo.i"
-	@echo "... Servo.s"
-	@echo "... Sign.o"
-	@echo "... Sign.i"
-	@echo "... Sign.s"
+	@echo "... hardware"
+	@echo "... app_core"
+	@echo "... common"
+	@echo "... sensor"
+	@echo "... perception"
+	@echo "... control"
+	@echo "... app/App.o"
+	@echo "... app/App.i"
+	@echo "... app/App.s"
+	@echo "... app/SystemMonitor.o"
+	@echo "... app/SystemMonitor.i"
+	@echo "... app/SystemMonitor.s"
+	@echo "... app/UI.o"
+	@echo "... app/UI.i"
+	@echo "... app/UI.s"
+	@echo "... common/Logger.o"
+	@echo "... common/Logger.i"
+	@echo "... common/Logger.s"
+	@echo "... control/LaneController.o"
+	@echo "... control/LaneController.i"
+	@echo "... control/LaneController.s"
+	@echo "... control/ManeuverController.o"
+	@echo "... control/ManeuverController.i"
+	@echo "... control/ManeuverController.s"
+	@echo "... control/VehicleController.o"
+	@echo "... control/VehicleController.i"
+	@echo "... control/VehicleController.s"
+	@echo "... hardware/Camera.o"
+	@echo "... hardware/Camera.i"
+	@echo "... hardware/Camera.s"
+	@echo "... hardware/Motor.o"
+	@echo "... hardware/Motor.i"
+	@echo "... hardware/Motor.s"
+	@echo "... hardware/SH1106.o"
+	@echo "... hardware/SH1106.i"
+	@echo "... hardware/SH1106.s"
+	@echo "... hardware/Servo.o"
+	@echo "... hardware/Servo.i"
+	@echo "... hardware/Servo.s"
+	@echo "... perception/LanePerception.o"
+	@echo "... perception/LanePerception.i"
+	@echo "... perception/LanePerception.s"
+	@echo "... perception/SignPerception.o"
+	@echo "... perception/SignPerception.i"
+	@echo "... perception/SignPerception.s"
+	@echo "... sensor/BNO055.o"
+	@echo "... sensor/BNO055.i"
+	@echo "... sensor/BNO055.s"
 .PHONY : help
 
 
