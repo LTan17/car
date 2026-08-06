@@ -1,0 +1,677 @@
+#include "sensor/pmw3901.h"
+
+#include <linux/spi/spidev.h>
+
+#include <cerrno>
+#include <cstring>
+#include <fcntl.h>
+#include <iomanip>
+#include <sstream>
+#include <stdexcept>
+#include <sys/ioctl.h>
+#include <thread>
+#include <unistd.h>
+
+namespace
+{
+constexpr uint8_t REG_PRODUCT_ID = 0x00;
+constexpr uint8_t REG_MOTION = 0x02;
+constexpr uint8_t REG_DELTA_X_L = 0x03;
+constexpr uint8_t REG_DELTA_X_H = 0x04;
+constexpr uint8_t REG_DELTA_Y_L = 0x05;
+constexpr uint8_t REG_DELTA_Y_H = 0x06;
+constexpr uint8_t REG_MOTION_BURST = 0x16;
+constexpr uint8_t REG_POWER_UP_RESET = 0x3A;
+constexpr uint8_t REG_INVERSE_PRODUCT_ID = 0x5F;
+
+constexpr uint8_t EXPECTED_PRODUCT_ID = 0x49;
+constexpr float VELOCITY_SCALE_K = 1.0f / 600.0f;
+constexpr std::size_t MOTION_BURST_LENGTH = 12U;
+
+struct RegisterValue
+{
+    uint8_t reg;
+    uint8_t value;
+};
+
+const RegisterValue PERFORMANCE_OPTIMIZATION_TABLE[] = {
+    {0x7F, 0x00}, {0x55, 0x01}, {0x50, 0x07}, {0x7F, 0x0E},
+    {0x43, 0x10}, {0x47, 0x08}, {0x67, 0xFF}, {0x48, 0xFF},
+    {0x7F, 0x00}, {0x51, 0x7B}, {0x50, 0x00}, {0x55, 0x00},
+    {0x7F, 0x0E}, {0x73, 0x00}, {0x70, 0xFF}, {0x71, 0xFF},
+    {0x7F, 0x00}, {0x61, 0xAD}, {0x51, 0x70}, {0x7F, 0x0E},
+    {0x70, 0xFF}, {0x71, 0xFF}, {0x7F, 0x00}, {0x61, 0xAD},
+    {0x7F, 0x03}, {0x40, 0x00}, {0x7F, 0x05}, {0x41, 0xB3},
+    {0x43, 0xF1}, {0x45, 0x14}, {0x5B, 0x32}, {0x5F, 0x34},
+    {0x7B, 0x08}, {0x7F, 0x06}, {0x44, 0x1B}, {0x40, 0xBF},
+    {0x4E, 0x3F}, {0x7F, 0x08}, {0x65, 0x20}, {0x6A, 0x18},
+    {0x7F, 0x09}, {0x4F, 0xAF}, {0x5F, 0x40}, {0x48, 0x80},
+    {0x49, 0x80}, {0x57, 0x77}, {0x60, 0x78}, {0x61, 0x78},
+    {0x62, 0x08}, {0x63, 0x50}, {0x7F, 0x0A}, {0x45, 0x60},
+    {0x7F, 0x00}, {0x4D, 0x11}, {0x55, 0x80}, {0x74, 0x1F},
+    {0x75, 0x1F}, {0x4A, 0x78}, {0x4B, 0x78}, {0x44, 0x08},
+    {0x45, 0x50}, {0x64, 0xFF}, {0x65, 0x1F}, {0x7F, 0x14},
+    {0x65, 0x67}, {0x66, 0x08}, {0x63, 0x70}, {0x7F, 0x15},
+    {0x48, 0x48}, {0x7F, 0x07}, {0x41, 0x0D}, {0x43, 0x14},
+    {0x4B, 0x0E}, {0x45, 0x0F}, {0x44, 0x42}, {0x4C, 0x80},
+    {0x7F, 0x10}, {0x5B, 0x02}, {0x7F, 0x07}, {0x40, 0x41},
+    {0x70, 0x00}, {0x32, 0x44}, {0x7F, 0x07}, {0x40, 0x40},
+    {0x7F, 0x06}, {0x62, 0xF0}, {0x63, 0x00}, {0x7F, 0x0D},
+    {0x48, 0xC0}, {0x6F, 0xD5}, {0x7F, 0x00}, {0x5B, 0xA0},
+    {0x4E, 0xA8}, {0x5A, 0x50}, {0x40, 0x80}};
+
+constexpr std::size_t PERFORMANCE_TABLE_SIZE =
+    sizeof(PERFORMANCE_OPTIMIZATION_TABLE) /
+    sizeof(PERFORMANCE_OPTIMIZATION_TABLE[0]);
+
+static_assert(PERFORMANCE_TABLE_SIZE == 95U,
+              "PMW3901 performance table must contain 95 entries");
+
+std::string hexByte(uint8_t value)
+{
+    std::ostringstream stream;
+    stream << "0x" << std::uppercase << std::hex
+           << std::setw(2) << std::setfill('0')
+           << static_cast<unsigned int>(value);
+    return stream.str();
+}
+
+void writeTextFile(const std::string &path, const std::string &value)
+{
+    const int fd = ::open(path.c_str(), O_WRONLY);
+    if (fd < 0)
+    {
+        throw std::runtime_error(
+            "Không thể mở " + path + ": " + std::strerror(errno));
+    }
+
+    const ssize_t written = ::write(fd, value.data(), value.size());
+    const int saved_errno = errno;
+    ::close(fd);
+
+    if (written != static_cast<ssize_t>(value.size()))
+    {
+        throw std::runtime_error(
+            "Không thể ghi " + path + ": " + std::strerror(saved_errno));
+    }
+}
+
+bool pathExists(const std::string &path)
+{
+    return ::access(path.c_str(), F_OK) == 0;
+}
+
+bool waitForPath(const std::string &path, unsigned int attempts, unsigned int delay_microseconds)
+{
+    for (unsigned int i = 0; i < attempts; ++i)
+    {
+        if (pathExists(path))
+        {
+            return true;
+        }
+        std::this_thread::sleep_for(
+            std::chrono::microseconds(delay_microseconds));
+    }
+    return pathExists(path);
+}
+} // namespace
+
+PMW3901::PMW3901(const std::string &spi_device, unsigned int reset_gpio, float height_cm,
+                 uint32_t spi_speed_hz, unsigned int init_retries)
+    : spi_device_(spi_device),
+      reset_gpio_(reset_gpio),
+      height_cm_(height_cm),
+      spi_speed_hz_(spi_speed_hz),
+      init_retries_(init_retries),
+      spi_fd_(-1),
+      initialized_(false),
+      gpio_ready_(false),
+      gpio_exported_by_this_instance_(false),
+      has_previous_sample_time_(false),
+      previous_sample_time_()
+{
+    if (spi_device_.empty())
+    {
+        throw std::invalid_argument("Đường dẫn thiết bị SPI không được rỗng");
+    }
+    if (height_cm_ <= 0.0f)
+    {
+        throw std::invalid_argument("height_cm phải lớn hơn 0 cm");
+    }
+    if (spi_speed_hz_ == 0U)
+    {
+        throw std::invalid_argument("spi_speed_hz phải lớn hơn 0 Hz");
+    }
+    if (init_retries_ == 0U)
+    {
+        throw std::invalid_argument("init_retries phải lớn hơn 0");
+    }
+}
+
+PMW3901::~PMW3901() noexcept
+{
+    initialized_ = false;
+    releaseResetGpio();
+    closeSpi();
+}
+
+void PMW3901::initialize()
+{
+    initialized_ = false;
+    has_previous_sample_time_ = false;
+
+    openSpi();
+    setupResetGpio();
+
+    // Giữ khoảng chờ 40 ms giống driver ESP32 sau khi thêm thiết bị SPI.
+    sleepMicroseconds(40000U);
+
+    std::string last_error = "lỗi không xác định";
+
+    for (unsigned int attempt = 1U; attempt <= init_retries_; ++attempt)
+    {
+        try
+        {
+            initializeSensorOnce();
+            initialized_ = true;
+            has_previous_sample_time_ = false;
+            return;
+        }
+        catch (const std::exception &error)
+        {
+            last_error = error.what();
+            initialized_ = false;
+
+            if (attempt < init_retries_)
+            {
+                sleepMicroseconds(5000U);
+            }
+        }
+    }
+
+    std::ostringstream stream;
+    stream << "Khởi tạo PMW3901 thất bại sau " << init_retries_
+           << " lần thử. Lỗi cuối: " << last_error;
+    throw std::runtime_error(stream.str());
+}
+
+PMW3901::Velocity PMW3901::readVelocity()
+{
+    if (!initialized_)
+    {
+        throw std::runtime_error(
+            "PMW3901 chưa được khởi tạo; hãy gọi initialize() trước");
+    }
+
+    const auto sample_time = std::chrono::steady_clock::now();
+
+    uint8_t buffer[MOTION_BURST_LENGTH] = {};
+    readRegisters(REG_MOTION_BURST, buffer, MOTION_BURST_LENGTH);
+
+    Velocity result;
+    result.motion_detected = (buffer[0] & 0x80U) != 0U;
+    result.surface_quality = buffer[6];
+
+    if (!has_previous_sample_time_)
+    {
+        previous_sample_time_ = sample_time;
+        has_previous_sample_time_ = true;
+        return result;
+    }
+
+    result.delta_time_s =
+        std::chrono::duration<double>(sample_time - previous_sample_time_).count();
+    previous_sample_time_ = sample_time;
+
+    if (result.delta_time_s <= 0.0)
+    {
+        return result;
+    }
+
+    // Giữ nguyên điều kiện loại báo chuyển động giả từ driver ESP32.
+    result.rejected_as_false_motion =
+        (buffer[6] < 0x19U) && (buffer[10] == 0x1FU);
+
+    if (!result.motion_detected || result.rejected_as_false_motion)
+    {
+        return result;
+    }
+
+    const uint16_t raw_x =
+        (static_cast<uint16_t>(buffer[3]) << 8U) |
+        static_cast<uint16_t>(buffer[2]);
+    const uint16_t raw_y =
+        (static_cast<uint16_t>(buffer[5]) << 8U) |
+        static_cast<uint16_t>(buffer[4]);
+
+    result.delta_x = static_cast<int16_t>(raw_x);
+    result.delta_y = static_cast<int16_t>(raw_y);
+
+    // v = delta * K * H / dt
+    //   v: vận tốc, cm/s
+    //   delta: số đếm dịch chuyển của cảm biến
+    //   K = 1/600: hệ số chuyển đổi thực nghiệm
+    //   H: chiều cao cảm biến, cm
+    //   dt: thời gian giữa hai mẫu, s
+    const float scale_factor =
+        VELOCITY_SCALE_K * height_cm_ /
+        static_cast<float>(result.delta_time_s);
+
+    // Góc lệch được chuẩn hóa thành 0 độ nên không xoay hệ trục.
+    result.vx_cm_s = static_cast<float>(result.delta_x) * scale_factor;
+    result.vy_cm_s = static_cast<float>(result.delta_y) * scale_factor;
+
+    // Không giới hạn vận tốc ở ±0.1 m/s.
+    return result;
+}
+
+void PMW3901::reset()
+{
+    if (!gpio_ready_)
+    {
+        throw std::runtime_error(
+            "GPIO RST chưa sẵn sàng; hãy gọi initialize() trước");
+    }
+
+    // Vì CS do phần cứng spidev điều khiển, chỉ tạo xung trên chân RST.
+    setResetLevel(true);
+    sleepMicroseconds(1000U);
+    setResetLevel(false);
+    sleepMicroseconds(1000U);
+    setResetLevel(true);
+    sleepMicroseconds(5000U);
+
+    has_previous_sample_time_ = false;
+}
+
+bool PMW3901::isInitialized() const noexcept
+{
+    return initialized_;
+}
+
+void PMW3901::openSpi()
+{
+    if (spi_fd_ >= 0)
+    {
+        return;
+    }
+
+    spi_fd_ = ::open(spi_device_.c_str(), O_RDWR);
+    if (spi_fd_ < 0)
+    {
+        throw std::runtime_error(errnoMessage(
+            "Không thể mở thiết bị SPI " + spi_device_));
+    }
+
+    try
+    {
+        configureSpi();
+    }
+    catch (...)
+    {
+        closeSpi();
+        throw;
+    }
+}
+
+void PMW3901::closeSpi() noexcept
+{
+    if (spi_fd_ >= 0)
+    {
+        ::close(spi_fd_);
+        spi_fd_ = -1;
+    }
+}
+
+void PMW3901::configureSpi()
+{
+    uint8_t mode = SPI_MODE_3;
+    uint8_t bits_per_word = 8U;
+    uint32_t speed_hz = spi_speed_hz_;
+
+    if (::ioctl(spi_fd_, SPI_IOC_WR_MODE, &mode) < 0)
+    {
+        throw std::runtime_error(errnoMessage("Không thể đặt SPI mode 3"));
+    }
+    if (::ioctl(spi_fd_, SPI_IOC_WR_BITS_PER_WORD, &bits_per_word) < 0)
+    {
+        throw std::runtime_error(errnoMessage("Không thể đặt SPI 8 bit/word"));
+    }
+    if (::ioctl(spi_fd_, SPI_IOC_WR_MAX_SPEED_HZ, &speed_hz) < 0)
+    {
+        throw std::runtime_error(errnoMessage("Không thể đặt tốc độ SPI"));
+    }
+}
+
+void PMW3901::setupResetGpio()
+{
+    if (gpio_ready_)
+    {
+        return;
+    }
+
+    const std::string gpio_directory =
+        "/sys/class/gpio/gpio" + std::to_string(reset_gpio_);
+
+    if (!pathExists(gpio_directory))
+    {
+        try
+        {
+            writeTextFile("/sys/class/gpio/export",
+                          std::to_string(reset_gpio_));
+            gpio_exported_by_this_instance_ = true;
+        }
+        catch (const std::exception &)
+        {
+            // Có thể một tiến trình khác vừa export GPIO giữa hai lần kiểm tra.
+            if (!pathExists(gpio_directory))
+            {
+                throw;
+            }
+        }
+
+        if (!waitForPath(gpio_directory, 100U, 1000U))
+        {
+            throw std::runtime_error(
+                "GPIO " + std::to_string(reset_gpio_) +
+                " không xuất hiện trong /sys/class/gpio. "
+                "Hãy kiểm tra pinmux của chân vật lý 22 và quyền GPIO");
+        }
+    }
+
+    try
+    {
+        // "high" vừa đặt hướng output vừa đặt mức HIGH, tránh xung LOW ngoài ý muốn.
+        writeTextFile(gpio_directory + "/direction", "high");
+    }
+    catch (const std::exception &)
+    {
+        // Một số hệ thống chỉ chấp nhận "out", sau đó mới ghi value.
+        writeTextFile(gpio_directory + "/direction", "out");
+        writeTextFile(gpio_directory + "/value", "1");
+    }
+
+    gpio_ready_ = true;
+}
+
+void PMW3901::releaseResetGpio() noexcept
+{
+    if (gpio_ready_)
+    {
+        try
+        {
+            setResetLevel(true);
+        }
+        catch (...)
+        {
+            // Destructor không được ném exception.
+        }
+    }
+
+    gpio_ready_ = false;
+
+    if (gpio_exported_by_this_instance_)
+    {
+        try
+        {
+            writeTextFile("/sys/class/gpio/unexport",
+                          std::to_string(reset_gpio_));
+        }
+        catch (...)
+        {
+            // Destructor không được ném exception.
+        }
+    }
+
+    gpio_exported_by_this_instance_ = false;
+}
+
+void PMW3901::setResetLevel(bool high)
+{
+    if (!gpio_ready_)
+    {
+        throw std::runtime_error("GPIO RST chưa được cấu hình");
+    }
+
+    const std::string value_path =
+        "/sys/class/gpio/gpio" + std::to_string(reset_gpio_) + "/value";
+    writeTextFile(value_path, high ? "1" : "0");
+}
+
+void PMW3901::writeRegister(uint8_t reg, uint8_t value)
+{
+    if (spi_fd_ < 0)
+    {
+        throw std::runtime_error("Thiết bị SPI chưa được mở");
+    }
+
+    uint8_t tx[2] = {
+        static_cast<uint8_t>(reg | 0x80U),
+        value};
+
+    spi_ioc_transfer transfer = {};
+    transfer.tx_buf = reinterpret_cast<unsigned long>(tx);
+    transfer.len = sizeof(tx);
+    transfer.speed_hz = spi_speed_hz_;
+    transfer.bits_per_word = 8U;
+
+    const int transferred =
+        ::ioctl(spi_fd_, SPI_IOC_MESSAGE(1), &transfer);
+    if (transferred < 0)
+    {
+        throw std::runtime_error(errnoMessage(
+            "Ghi thanh ghi " + hexByte(reg) + " thất bại"));
+    }
+    if (transferred != static_cast<int>(sizeof(tx)))
+    {
+        throw std::runtime_error(
+            "Ghi thanh ghi " + hexByte(reg) +
+            " thiếu dữ liệu: " + std::to_string(transferred) + "/2 byte");
+    }
+
+    // Giữ thời gian nghỉ sau lệnh ghi giống driver ESP32.
+    sleepMicroseconds(45U);
+}
+
+void PMW3901::readRegisters(uint8_t reg,
+                            uint8_t *data,
+                            std::size_t length)
+{
+    if (spi_fd_ < 0)
+    {
+        throw std::runtime_error("Thiết bị SPI chưa được mở");
+    }
+    if (data == nullptr)
+    {
+        throw std::invalid_argument("Con trỏ nhận dữ liệu SPI bằng nullptr");
+    }
+    if (length == 0U)
+    {
+        throw std::invalid_argument("Số byte cần đọc phải lớn hơn 0");
+    }
+
+    uint8_t address = static_cast<uint8_t>(reg & 0x7FU);
+
+    spi_ioc_transfer transfers[2] = {};
+
+    // Transfer 1: gửi địa chỉ đọc. CS vẫn được giữ LOW sang transfer 2.
+    transfers[0].tx_buf = reinterpret_cast<unsigned long>(&address);
+    transfers[0].len = 1U;
+    transfers[0].speed_hz = spi_speed_hz_;
+    transfers[0].bits_per_word = 8U;
+    transfers[0].delay_usecs = 35U;
+    transfers[0].cs_change = 0U;
+
+    // Transfer 2: nhận dữ liệu; spidev tự phát các bit 0 để tạo xung clock.
+    transfers[1].rx_buf = reinterpret_cast<unsigned long>(data);
+    transfers[1].len = static_cast<uint32_t>(length);
+    transfers[1].speed_hz = spi_speed_hz_;
+    transfers[1].bits_per_word = 8U;
+    transfers[1].cs_change = 0U;
+
+    const int transferred =
+        ::ioctl(spi_fd_, SPI_IOC_MESSAGE(2), transfers);
+    if (transferred < 0)
+    {
+        throw std::runtime_error(errnoMessage(
+            "Đọc thanh ghi " + hexByte(reg) + " thất bại"));
+    }
+
+    const int expected = static_cast<int>(length + 1U);
+    if (transferred != expected)
+    {
+        throw std::runtime_error(
+            "Đọc thanh ghi " + hexByte(reg) +
+            " thiếu dữ liệu: " + std::to_string(transferred) + "/" +
+            std::to_string(expected) + " byte");
+    }
+
+    // Giữ thời gian nghỉ sau lệnh đọc giống driver ESP32.
+    sleepMicroseconds(20U);
+}
+
+uint8_t PMW3901::readRegister(uint8_t reg)
+{
+    uint8_t value = 0U;
+    readRegisters(reg, &value, 1U);
+    return value;
+}
+
+void PMW3901::initializeSensorOnce()
+{
+    reset();
+
+    writeRegister(REG_POWER_UP_RESET, 0x5AU);
+    sleepMicroseconds(100U);
+
+    uint8_t product_id = 0xAB;
+    product_id = readRegister(REG_PRODUCT_ID);
+
+    (void)readRegister(REG_INVERSE_PRODUCT_ID);
+
+    if (product_id != EXPECTED_PRODUCT_ID)
+    {
+        throw std::runtime_error(
+            "Sai Product ID: đọc được " + hexByte(product_id) +
+            ", mong đợi " + hexByte(EXPECTED_PRODUCT_ID));
+    }
+
+    clearMotionRegisters();
+    applyPerformanceOptimization();
+}
+
+void PMW3901::clearMotionRegisters()
+{
+    (void)readRegister(REG_MOTION);
+    (void)readRegister(REG_DELTA_X_L);
+    (void)readRegister(REG_DELTA_X_H);
+    (void)readRegister(REG_DELTA_Y_L);
+    (void)readRegister(REG_DELTA_Y_H);
+    sleepMicroseconds(1000U);
+}
+
+void PMW3901::applyPerformanceOptimization()
+{
+    uint8_t buffer = 0U;
+
+    for (std::size_t i = 0U; i < 4U; ++i)
+    {
+        writeRegister(PERFORMANCE_OPTIMIZATION_TABLE[i].reg,
+                      PERFORMANCE_OPTIMIZATION_TABLE[i].value);
+    }
+
+    bool register_47_verified = false;
+    for (unsigned int retry = 0U; retry < 3U; ++retry)
+    {
+        writeRegister(PERFORMANCE_OPTIMIZATION_TABLE[4].reg,
+                      PERFORMANCE_OPTIMIZATION_TABLE[4].value);
+        buffer = readRegister(PERFORMANCE_OPTIMIZATION_TABLE[5].reg);
+
+        if (buffer == PERFORMANCE_OPTIMIZATION_TABLE[5].value)
+        {
+            register_47_verified = true;
+            break;
+        }
+    }
+
+    if (!register_47_verified)
+    {
+        throw std::runtime_error(
+            "Thanh ghi 0x47 không bằng 0x08 sau 3 lần đọc; giá trị cuối là " +
+            hexByte(buffer));
+    }
+
+    buffer = readRegister(PERFORMANCE_OPTIMIZATION_TABLE[6].reg);
+    writeRegister(PERFORMANCE_OPTIMIZATION_TABLE[7].reg,
+                  (buffer & 0x80U) != 0U ? 0x04U : 0x02U);
+
+    for (std::size_t i = 8U; i < 13U; ++i)
+    {
+        writeRegister(PERFORMANCE_OPTIMIZATION_TABLE[i].reg,
+                      PERFORMANCE_OPTIMIZATION_TABLE[i].value);
+    }
+
+    buffer = readRegister(PERFORMANCE_OPTIMIZATION_TABLE[13].reg);
+    if (buffer == PERFORMANCE_OPTIMIZATION_TABLE[13].value)
+    {
+        uint8_t c1 = readRegister(PERFORMANCE_OPTIMIZATION_TABLE[14].reg);
+        uint8_t c2 = readRegister(PERFORMANCE_OPTIMIZATION_TABLE[15].reg);
+
+        if (c1 <= 28U)
+        {
+            c1 = static_cast<uint8_t>(c1 + 14U);
+        }
+        else
+        {
+            c1 = static_cast<uint8_t>(c1 + 11U);
+        }
+
+        if (c1 > 0x3FU)
+        {
+            c1 = 0x3FU;
+        }
+
+        c2 = static_cast<uint8_t>(
+            (static_cast<unsigned int>(c2) * 45U) / 100U);
+
+        for (std::size_t i = 16U; i < 22U; ++i)
+        {
+            uint8_t value = PERFORMANCE_OPTIMIZATION_TABLE[i].value;
+            if (i == 20U)
+            {
+                value = c1;
+            }
+            else if (i == 21U)
+            {
+                value = c2;
+            }
+
+            writeRegister(PERFORMANCE_OPTIMIZATION_TABLE[i].reg, value);
+        }
+    }
+
+    for (std::size_t i = 22U; i < 81U; ++i)
+    {
+        writeRegister(PERFORMANCE_OPTIMIZATION_TABLE[i].reg,
+                      PERFORMANCE_OPTIMIZATION_TABLE[i].value);
+    }
+
+    // Driver ESP32 thực tế chờ 1 ms tại vị trí này; giữ nguyên hành vi đó.
+    sleepMicroseconds(1000U);
+
+    for (std::size_t i = 81U; i < PERFORMANCE_TABLE_SIZE; ++i)
+    {
+        writeRegister(PERFORMANCE_OPTIMIZATION_TABLE[i].reg,
+                      PERFORMANCE_OPTIMIZATION_TABLE[i].value);
+    }
+}
+
+void PMW3901::sleepMicroseconds(unsigned int microseconds)
+{
+    std::this_thread::sleep_for(std::chrono::microseconds(microseconds));
+}
+
+std::string PMW3901::errnoMessage(const std::string &operation)
+{
+    return operation + ": " + std::strerror(errno);
+}

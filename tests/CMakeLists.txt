@@ -13,6 +13,9 @@ target_link_libraries(test_position PRIVATE hardware sensor)
 add_executable(test_bno055 hardware/test_bno055.cpp)
 target_link_libraries(test_bno055 PRIVATE sensor)
 
+add_executable(test_pmw3901 hardware/test_pmw3901.cpp)
+target_link_libraries(test_pmw3901 PRIVATE sensor)
+
 add_executable(test_oled hardware/test_oled.cpp)
 target_link_libraries(test_oled PRIVATE hardware)
 
