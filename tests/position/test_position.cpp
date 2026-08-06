@@ -10,6 +10,26 @@
 #include <iomanip>
 #include <iostream>
 #include <thread>
+#include <cstddef>
+#include <limits>
+
+struct SlipCompensation
+{
+    float velocityCmS;
+    float steeringDeg;
+    float a;  // Hệ số vận tốc dọc.
+    float b;  // Hệ số vận tốc ngang.
+};
+
+constexpr SlipCompensation kSlipTable[] =
+{
+    {10.0f, 30.0f, 0.981f, 0.043f},
+    {20.0f, 30.0f, 0.996f, 0.021f},
+
+    {10.0f, 40.0f, 0.947f, 0.055f},
+    {20.0f, 40.0f, 0.973f, 0.016f},
+    {30.0f, 40.0f, 0.985f, -0.008f},
+};
 
 namespace
 {
@@ -96,6 +116,48 @@ void PrintUsage(const char* programName)
         << "  " << programName << " 30 5.0 10 100\n";
 }
 } // namespace
+
+SlipCompensation getSlipCompensation(float velocityCmS, float servoAngleDeg)
+{
+    // Bảng hiện tại đang lưu độ lớn góc lái.
+    const float steeringMagnitudeDeg = std::fabs(servoAngleDeg);
+
+    std::size_t bestIndex = 0;
+    float bestDistance = std::numeric_limits<float>::max();
+
+    for (std::size_t i = 0;
+         i < std::size(kSlipTable);
+         ++i)
+    {
+        const float velocityError =
+            velocityCmS - kSlipTable[i].velocityCmS;
+
+        const float steeringError =
+            steeringMagnitudeDeg -
+            kSlipTable[i].steeringDeg;
+
+        // Chuẩn hóa để độ và cm/s có ảnh hưởng gần tương đương.
+        const float distance =
+            velocityError * velocityError +
+            steeringError * steeringError;
+
+        if (distance < bestDistance)
+        {
+            bestDistance = distance;
+            bestIndex = i;
+        }
+    }
+
+    SlipCompensation result = kSlipTable[bestIndex];
+
+    // Giả sử rẽ phải có thành phần trượt ngang đổi dấu.
+    if (servoAngleDeg < 0.0f)
+    {
+        result.b = -result.b;
+    }
+
+    return result;
+}
 
 int main(int argc, char** argv)
 {
@@ -276,11 +338,21 @@ int main(int argc, char** argv)
         // Theo hệ trục:
         // y = deltaS * cos(angle)
         // x = deltaS * sin(angle)
-        const float deltaXCm =
-            deltaSCm * std::sin(angleRad);
 
-        const float deltaYCm =
-            deltaSCm * std::cos(angleRad);
+        // const float deltaXCm =
+        //     deltaSCm * std::sin(angleRad);
+
+        // const float deltaYCm =
+        //     deltaSCm * std::cos(angleRad);
+        
+        const SlipCompensation slip = getSlipCompensation(motorSpeedCms, servoAngleDeg);
+
+        const float sinAngle = std::sin(angleRad);
+        const float cosAngle = std::cos(angleRad);
+
+        const float deltaXCm = deltaSCm * (slip.a * sinAngle + slip.b * cosAngle);
+
+        const float deltaYCm = deltaSCm * (slip.a * cosAngle - slip.b * sinAngle);
 
         // Tích phân rời rạc liên tục.
         xCm += deltaXCm;
@@ -305,32 +377,28 @@ int main(int argc, char** argv)
     motor.SetSpeedCms(0.0f);
     servo.SetAngle(0);
 
-    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
 
     // Đọc lần cuối để cộng nốt đoạn đường trong lúc dừng.
     float finalPositionCm = 0.0f;
 
     if (motor.GetPositionCm(&finalPositionCm))
     {
-        const float finalDeltaSCm =
-            finalPositionCm - previousPositionCm;
+        const float finalDeltaSCm = finalPositionCm - previousPositionCm;
 
         float finalYawDeg = 0.0f;
         float finalDeltaYawDeg = lastDeltaYawDeg;
 
         if (ReadBnoYawDeg(bno, &finalYawDeg))
         {
-            finalDeltaYawDeg =
-                NormalizeAngleDeg(finalYawDeg - initialYawDeg);
+            finalDeltaYawDeg = NormalizeAngleDeg(finalYawDeg - initialYawDeg);
         }
         else
         {
-            std::cerr
-                << "Cannot read final BNO yaw, using last yaw angle\n";
+            std::cerr << "Cannot read final BNO yaw, using last yaw angle\n";
         }
 
-        const float finalAngleRad =
-            DegreeToRadian(finalDeltaYawDeg);
+        const float finalAngleRad = DegreeToRadian(finalDeltaYawDeg);
 
         xCm += finalDeltaSCm * std::sin(finalAngleRad);
         yCm += finalDeltaSCm * std::cos(finalAngleRad);

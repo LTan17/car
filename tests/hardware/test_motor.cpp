@@ -26,6 +26,7 @@ int main(int argc, char** argv)
         speedCms = std::stof(argv[1]);
     }
 
+
     std::signal(SIGINT, HandleSignal);
 
     Motor motor;
@@ -38,6 +39,15 @@ int main(int argc, char** argv)
     
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
 
+    if (argc > 2)
+    {
+        if (std::string(argv[2]) == "tune")
+        {
+            std::cout << "tune \n";
+            motor.AutoTunePid();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+        }
+    }
 
     std::cout << "Set motor speed: " << speedCms << " cm/s\n";
     // std::cout << "Press Ctrl+C to stop\n";

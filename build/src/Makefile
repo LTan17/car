@@ -578,6 +578,33 @@ sensor/BNO055.cpp.s:
 	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/BNO055.cpp.s
 .PHONY : sensor/BNO055.cpp.s
 
+sensor/pmw3901.o: sensor/pmw3901.cpp.o
+
+.PHONY : sensor/pmw3901.o
+
+# target to build an object file
+sensor/pmw3901.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/pmw3901.cpp.o
+.PHONY : sensor/pmw3901.cpp.o
+
+sensor/pmw3901.i: sensor/pmw3901.cpp.i
+
+.PHONY : sensor/pmw3901.i
+
+# target to preprocess a source file
+sensor/pmw3901.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/pmw3901.cpp.i
+.PHONY : sensor/pmw3901.cpp.i
+
+sensor/pmw3901.s: sensor/pmw3901.cpp.s
+
+.PHONY : sensor/pmw3901.s
+
+# target to generate assembly for a file
+sensor/pmw3901.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/pmw3901.cpp.s
+.PHONY : sensor/pmw3901.cpp.s
+
 # Help Target
 help:
 	@echo "The following are some of the valid targets for this Makefile:"
@@ -634,6 +661,9 @@ help:
 	@echo "... sensor/BNO055.o"
 	@echo "... sensor/BNO055.i"
 	@echo "... sensor/BNO055.s"
+	@echo "... sensor/pmw3901.o"
+	@echo "... sensor/pmw3901.i"
+	@echo "... sensor/pmw3901.s"
 .PHONY : help
 
 

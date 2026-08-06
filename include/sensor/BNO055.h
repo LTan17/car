@@ -126,7 +126,8 @@ private:
     enum class OperationMode : std::uint8_t
     {
         Config = 0x00,
-        Ndof = 0x0C
+        Ndof = 0x0C,
+        Imu = 0x09
     };
 
     static constexpr std::uint8_t kAddressA = 0x28;
