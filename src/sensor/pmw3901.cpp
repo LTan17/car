@@ -13,6 +13,8 @@
 #include <thread>
 #include <unistd.h>
 #include <vector>
+#include <cmath>
+
 
 namespace
 {
@@ -29,6 +31,9 @@ constexpr uint8_t REG_INVERSE_PRODUCT_ID = 0x5F;
 constexpr uint8_t EXPECTED_PRODUCT_ID = 0x49;
 constexpr float VELOCITY_SCALE_K = 1.0f / 500.0f;
 constexpr std::size_t MOTION_BURST_LENGTH = 12U;
+constexpr float PI = 3.14159265358979323846f;
+constexpr float DEFAULT_ANGLE = PI;
+
 
 struct RegisterValue
 {
@@ -186,6 +191,11 @@ void unexportGpioNoThrow(unsigned int gpio)
     {
     }
 }
+
+constexpr float degToRad(float degree)
+{
+    return degree * PI / 180.0f;
+}
 } // namespace
 
 PMW3901::PMW3901(const std::string &spi_device,
@@ -292,7 +302,7 @@ void PMW3901::initialize()
     throw std::runtime_error(stream.str());
 }
 
-PMW3901::Velocity PMW3901::readVelocity()
+PMW3901::Velocity PMW3901::readVelocity(float heading_deg)
 {
     if (!initialized_)
     {
@@ -300,12 +310,15 @@ PMW3901::Velocity PMW3901::readVelocity()
             "PMW3901 chưa được khởi tạo; hãy gọi initialize() trước");
     }
 
+    float heading_rad = degToRad(heading_deg);
+
     const auto sample_time = std::chrono::steady_clock::now();
 
     uint8_t buffer[MOTION_BURST_LENGTH] = {};
     readRegisters(REG_MOTION_BURST, buffer, MOTION_BURST_LENGTH);
 
     Velocity result;
+
     result.motion_detected = (buffer[0] & 0x80U) != 0U;
     result.surface_quality = buffer[6];
 
@@ -317,7 +330,9 @@ PMW3901::Velocity PMW3901::readVelocity()
     }
 
     result.delta_time_s =
-        std::chrono::duration<double>(sample_time - previous_sample_time_).count();
+        std::chrono::duration<double>(
+            sample_time - previous_sample_time_).count();
+
     previous_sample_time_ = sample_time;
 
     if (result.delta_time_s <= 0.0)
@@ -326,36 +341,63 @@ PMW3901::Velocity PMW3901::readVelocity()
     }
 
     result.rejected_as_false_motion =
-        (buffer[6] < 0x19U) && (buffer[10] == 0x1FU);
+        (buffer[6] < 0x19U) &&
+        (buffer[10] == 0x1FU);
 
-    if (!result.motion_detected || result.rejected_as_false_motion)
+    if (!result.motion_detected ||
+        result.rejected_as_false_motion)
     {
         return result;
     }
 
-    const uint16_t raw_x =
-        (static_cast<uint16_t>(buffer[3]) << 8U) |
-        static_cast<uint16_t>(buffer[2]);
-    const uint16_t raw_y =
-        (static_cast<uint16_t>(buffer[5]) << 8U) |
-        static_cast<uint16_t>(buffer[4]);
+    const uint16_t raw_x = (static_cast<uint16_t>(buffer[3]) << 8U) | static_cast<uint16_t>(buffer[2]);
+
+    const uint16_t raw_y = (static_cast<uint16_t>(buffer[5]) << 8U) | static_cast<uint16_t>(buffer[4]);
 
     result.delta_x = static_cast<int16_t>(raw_x);
     result.delta_y = static_cast<int16_t>(raw_y);
 
-    // v = delta * K * H / dt
-    // v: vận tốc, cm/s
-    // delta: số đếm dịch chuyển, không có đơn vị
-    // K = 1/500: hệ số chuyển đổi
-    // H: chiều cao cảm biến, cm
-    // dt: thời gian giữa hai mẫu, s
     const float scale_factor = VELOCITY_SCALE_K * height_cm_ / static_cast<float>(result.delta_time_s);
 
-    result.vx_cm_s = static_cast<float>(result.delta_x) * scale_factor;
-    result.vy_cm_s = static_cast<float>(result.delta_y) * scale_factor;
+    /*
+     * Vận tốc trong hệ tọa độ robot.
+     */
+    const float vx_robot =
+        static_cast<float>(result.delta_x) *
+        scale_factor;
 
-    distance_x_ += result.vx_cm_s * static_cast<float>(result.delta_time_s);
-    distance_y_ += result.vy_cm_s * static_cast<float>(result.delta_time_s);
+    const float vy_robot =
+        static_cast<float>(result.delta_y) *
+        scale_factor;
+
+    /*
+     * Ma trận xoay:
+     *
+     * [vx_world]   [ cos(theta)  -sin(theta) ] [vx_robot]
+     * [vy_world] = [ sin(theta)   cos(theta) ] [vy_robot]
+     *
+     * heading_rad có đơn vị radian.
+     */
+    const float cos_heading = std::cos(heading_rad + DEFAULT_ANGLE);
+    const float sin_heading = std::sin(heading_rad + DEFAULT_ANGLE);
+
+    result.vx_cm_s = vx_robot * cos_heading - vy_robot * sin_heading;
+
+    result.vy_cm_s = vx_robot * sin_heading + vy_robot * cos_heading;
+
+    /*
+     * Tích phân vận tốc để tính quãng đường
+     * trong hệ tọa độ toàn cục.
+     *
+     * distance_x_, distance_y_: cm
+     */
+    distance_x_ +=
+        result.vx_cm_s *
+        static_cast<float>(result.delta_time_s);
+
+    distance_y_ +=
+        result.vy_cm_s *
+        static_cast<float>(result.delta_time_s);
 
     return result;
 }

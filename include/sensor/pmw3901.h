@@ -79,7 +79,7 @@ public:
     PMW3901 &operator=(PMW3901 &&) = delete;
 
     void initialize();
-    Velocity readVelocity();
+    Velocity readVelocity(float heading_rad);
     void readDistance(float *dis_x, float *dis_y);
     void reset();
     bool isInitialized() const noexcept;
