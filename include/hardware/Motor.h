@@ -12,7 +12,7 @@ public:
      * @brief Khởi tạo đối tượng Motor với đường dẫn cổng kết nối
      * @param device_port Đường dẫn tới cổng serial (\
      */
-    Motor(const char * = "/dev/ttyTHS1") : _device_port(device_port), _device(-1) {}
+    Motor(const char *device_port = "/dev/ttyTHS1") : _device_port(device_port), _device(-1) {}
 
     /**
      * @brief Giải phóng tài nguyên và đóng cổng kết nối nếu đang mở
@@ -86,19 +86,13 @@ public:
     bool GetPositionCm(float *positionCm);
 
 private:
-<<<<<<< HEAD
     const char *_device_port; ///< Lưu đường dẫn cổng kết nối serial
     int _device;              ///< File descriptor quản lý cổng kết nối sau khi open()
-    == == == =
-                 const char *_device_port; ///< Lưu đường dẫn cổng kết nối serial
-    int _device;                           ///< File descriptor quản lý cổng kết nối sau khi open()
     const float D = 6.5;
     const float Pi = 3.1416;
     const uint16_t PulsePerRound = 330;
 
     bool GetStatus(char *buffer, size_t bufferSize);
-
->>>>>>> 099aeba7cdf459eedc3e61dabd8d12f3040b9544
 };
 
 #endif // MOTOR_H
