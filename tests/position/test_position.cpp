@@ -1,6 +1,7 @@
 #include "hardware/Motor.h"
 #include "hardware/Servo.h"
 #include "sensor/BNO055.h"
+#include "sensor/pmw3901.h"
 
 #include <chrono>
 #include <cmath>
@@ -33,88 +34,88 @@ constexpr SlipCompensation kSlipTable[] =
 
 namespace
 {
-volatile std::sig_atomic_t stopRequested = 0;
+    volatile std::sig_atomic_t stopRequested = 0;
 
-constexpr float PI = 3.14159265358979323846f;
+    constexpr float PI = 3.14159265358979323846f;
 
-void HandleSignal(int signal)
-{
-    if (signal == SIGINT)
+    void HandleSignal(int signal)
     {
-        stopRequested = 1;
-    }
-}
-
-float DegreeToRadian(float degree)
-{
-    return degree * PI / 180.0f;
-}
-
-float NormalizeAngleDeg(float angleDeg)
-{
-    while (angleDeg > 180.0f)
-    {
-        angleDeg -= 360.0f;
+        if (signal == SIGINT)
+        {
+            stopRequested = 1;
+        }
     }
 
-    while (angleDeg < -180.0f)
+    float DegreeToRadian(float degree)
     {
-        angleDeg += 360.0f;
+        return degree * PI / 180.0f;
     }
 
-    return angleDeg;
-}
-
-float GetVehicleYawDeg(const BNO055::Data& data)
-{
-    // Theo quy ước đang dùng trong test_bno:
-    // vehicleYaw = 360 - rawYaw
-    float yawDeg = 360.0f - static_cast<float>(data.eulerDeg.x);
-
-    if (yawDeg >= 360.0f)
+    float NormalizeAngleDeg(float angleDeg)
     {
-        yawDeg -= 360.0f;
+        while (angleDeg > 180.0f)
+        {
+            angleDeg -= 360.0f;
+        }
+
+        while (angleDeg < -180.0f)
+        {
+            angleDeg += 360.0f;
+        }
+
+        return angleDeg;
     }
 
-    if (yawDeg < 0.0f)
+    float GetVehicleYawDeg(const BNO055::Data& data)
     {
-        yawDeg += 360.0f;
+        // Theo quy ước đang dùng trong test_bno:
+        // vehicleYaw = 360 - rawYaw
+        float yawDeg = 360.0f - static_cast<float>(data.eulerDeg.x);
+
+        if (yawDeg >= 360.0f)
+        {
+            yawDeg -= 360.0f;
+        }
+
+        if (yawDeg < 0.0f)
+        {
+            yawDeg += 360.0f;
+        }
+
+        return yawDeg;
     }
 
-    return yawDeg;
-}
-
-bool ReadBnoYawDeg(BNO055& bno, float* yawDeg)
-{
-    if (yawDeg == nullptr)
+    bool ReadBnoYawDeg(BNO055& bno, float* yawDeg)
     {
-        return false;
+        if (yawDeg == nullptr)
+        {
+            return false;
+        }
+
+        BNO055::Data data;
+
+        if (!bno.read(data))
+        {
+            std::cerr << "BNO055 read failed: "
+                    << bno.lastError()
+                    << '\n';
+
+            return false;
+        }
+
+        *yawDeg = GetVehicleYawDeg(data);
+        return true;
     }
 
-    BNO055::Data data;
-
-    if (!bno.read(data))
+    void PrintUsage(const char* programName)
     {
-        std::cerr << "BNO055 read failed: "
-                  << bno.lastError()
-                  << '\n';
-
-        return false;
+        std::cout
+            << "Usage:\n"
+            << "  " << programName
+            << " <servo_angle_deg> <motor_speed_cm_s> <run_time_s> [log_interval_ms]\n\n"
+            << "Example:\n"
+            << "  " << programName << " 30 5.0 10 100\n";
     }
-
-    *yawDeg = GetVehicleYawDeg(data);
-    return true;
-}
-
-void PrintUsage(const char* programName)
-{
-    std::cout
-        << "Usage:\n"
-        << "  " << programName
-        << " <servo_angle_deg> <motor_speed_cm_s> <run_time_s> [log_interval_ms]\n\n"
-        << "Example:\n"
-        << "  " << programName << " 30 5.0 10 100\n";
-}
 } // namespace
 
 SlipCompensation getSlipCompensation(float velocityCmS, float servoAngleDeg)
@@ -150,7 +151,6 @@ SlipCompensation getSlipCompensation(float velocityCmS, float servoAngleDeg)
 
     SlipCompensation result = kSlipTable[bestIndex];
 
-    // Giả sử rẽ phải có thành phần trượt ngang đổi dấu.
     if (servoAngleDeg < 0.0f)
     {
         result.b = -result.b;
@@ -282,8 +282,13 @@ int main(int argc, char** argv)
     motor.SetSpeedCms(motorSpeedCms);
 
     const auto startTime = std::chrono::steady_clock::now();
-    const auto runDuration =
-        std::chrono::duration<float>(runTimeSeconds);
+    const auto runDuration = std::chrono::duration<float>(runTimeSeconds);
+
+
+    PMW3901 sensor;
+    sensor.initialize();
+    float distance_x = 0.0f, distance_y = 0.0f;
+
 
     while (!stopRequested)
     {
@@ -329,8 +334,7 @@ int main(int argc, char** argv)
 
         lastDeltaYawDeg = deltaYawDeg;
 
-        const float angleRad =
-            DegreeToRadian(deltaYawDeg);
+        const float angleRad = DegreeToRadian(deltaYawDeg);
         // if(deltaYawDeg > 90)
         // {
         //   break;
@@ -369,8 +373,16 @@ int main(int argc, char** argv)
             << " x=" << xCm << " cm"
             << " y=" << yCm << " cm\n";
 
-        std::this_thread::sleep_for(
-            std::chrono::milliseconds(logIntervalMs));
+        const PMW3901::Velocity velocity = sensor.readVelocity(-deltaYawDeg);
+        sensor.readDistance(&distance_x, &distance_y);
+        std::cout 
+            << "distance_x = "
+            << distance_x   
+            << " distance_y = "
+            << distance_y
+            <<std::endl;  
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(logIntervalMs));
     }
 
     std::cout << "Stop motor\n";
@@ -410,6 +422,10 @@ int main(int argc, char** argv)
         std::cout << "Final angle: "
                   << finalDeltaYawDeg
                   << " deg\n";
+
+        const PMW3901::Velocity velocity = sensor.readVelocity(-finalDeltaYawDeg);
+        sensor.readDistance(&distance_x, &distance_y);
+
     }
     else
     {
@@ -419,6 +435,10 @@ int main(int argc, char** argv)
     std::cout << "Final coordinate:"
               << " x=" << xCm << " cm,"
               << " y=" << yCm << " cm\n";
+
+    std::cout << "distance_x = " << distance_x   
+              << " distance_y = " << distance_y
+              <<std::endl;  
 
     if (stopRequested)
     {

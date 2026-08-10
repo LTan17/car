@@ -1,25 +1,48 @@
 #!/bin/bash
 
-MODEL_DIR="../model"
-TRTEXEC="/usr/src/tensorrt/bin/trtexec"
-
-ONNX_NAME="$1"
-ENGINE_NAME="$2"
-
 if [ "$#" -ne 2 ]; then
     echo "Usage: $0 <onnx_file> <engine_file>"
     echo "Example: $0 best.onnx best_fp16.engine"
     exit 1
 fi
 
-ONNX_PATH="$MODEL_DIR/$ONNX_NAME"
-ENGINE_PATH="$MODEL_DIR/$ENGINE_NAME"
+ONNX_PATH="$1"
+ENGINE_PATH="$2"
 
 if [ ! -f "$ONNX_PATH" ]; then
-    echo "Error: Không tìm thấy file $ONNX_PATH"
+    echo "Error: Không tìm thấy ONNX:"
+    echo "  $ONNX_PATH"
     exit 1
 fi
 
+# Tìm trtexec
+TRTEXEC=$(command -v trtexec 2>/dev/null)
+
+if [ -z "$TRTEXEC" ]; then
+    for path in \
+        /usr/src/tensorrt/bin/trtexec \
+        /usr/bin/trtexec \
+        /usr/local/bin/trtexec
+    do
+        if [ -x "$path" ]; then
+            TRTEXEC="$path"
+            break
+        fi
+    done
+fi
+
+# Nếu vẫn chưa thấy thì tìm trong /usr
+if [ -z "$TRTEXEC" ]; then
+    echo "Đang tìm trtexec..."
+    TRTEXEC=$(find /usr -type f -name trtexec 2>/dev/null | head -n 1)
+fi
+
+if [ -z "$TRTEXEC" ]; then
+    echo "Error: Không tìm thấy trtexec."
+    exit 1
+fi
+
+echo "trtexec: $TRTEXEC"
 echo "ONNX   : $ONNX_PATH"
 echo "ENGINE : $ENGINE_PATH"
 echo "FP16   : enabled"
@@ -33,7 +56,8 @@ echo "--------------------------------"
 
 if [ $? -eq 0 ]; then
     echo "--------------------------------"
-    echo "Done: $ENGINE_PATH"
+    echo "Done:"
+    echo "  $ENGINE_PATH"
 else
     echo "--------------------------------"
     echo "TensorRT conversion failed!"

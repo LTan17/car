@@ -247,8 +247,6 @@ bool Motor::GetStatus(char *buffer, std::size_t bufferSize)
 
     rawBuffer[totalBytes] = '\0';
 
-    std::cout << "buffer: " << rawBuffer << std::endl;
-
     // Tìm dòng status thay vì giả định nó luôn là dòng thứ hai.
     const char *statusStart = std::strstr(rawBuffer, "N1 p");
 
