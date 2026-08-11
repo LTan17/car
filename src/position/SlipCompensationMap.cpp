@@ -1,0 +1,57 @@
+#include "position/SlipCompensationMap.h"
+
+#include <cmath>
+#include <cstddef>
+#include <iterator>
+#include <limits>
+
+namespace
+{
+constexpr SlipCompensation kSlipTable[] =
+{
+    {10.0f, 30.0f, 0.981f, 0.043f},
+    {20.0f, 30.0f, 0.996f, 0.021f},
+
+    {10.0f, 40.0f, 0.947f, 0.055f},
+    {20.0f, 40.0f, 0.973f, 0.016f},
+    {30.0f, 40.0f, 0.985f, -0.008f},
+};
+} // namespace
+
+SlipCompensation SlipCompensationMap::Lookup(
+    float velocityCmS,
+    float steeringDeg) const
+{
+    const float steeringMagnitudeDeg = std::fabs(steeringDeg);
+
+    std::size_t bestIndex = 0;
+    float bestDistance = std::numeric_limits<float>::max();
+
+    for (std::size_t i = 0; i < std::size(kSlipTable); ++i)
+    {
+        const float velocityError =
+            velocityCmS - kSlipTable[i].velocityCmS;
+
+        const float steeringError =
+            steeringMagnitudeDeg - kSlipTable[i].steeringDeg;
+
+        const float distance =
+            velocityError * velocityError +
+            steeringError * steeringError;
+
+        if (distance < bestDistance)
+        {
+            bestDistance = distance;
+            bestIndex = i;
+        }
+    }
+
+    SlipCompensation result = kSlipTable[bestIndex];
+
+    if (steeringDeg < 0.0f)
+    {
+        result.b = -result.b;
+    }
+
+    return result;
+}

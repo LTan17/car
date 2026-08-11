@@ -25,6 +25,11 @@ add_library(control STATIC
     control/VehicleController.cpp
 )
 
+add_library(position STATIC
+    position/PositionKalmanFilter.cpp
+    position/SlipCompensationMap.cpp
+)
+
 add_library(app_core STATIC
     app/App.cpp
     app/UI.cpp
@@ -36,12 +41,14 @@ target_include_directories(hardware PUBLIC ../include ${OpenCV_INCLUDE_DIRS})
 target_include_directories(sensor PUBLIC ../include)
 target_include_directories(perception PUBLIC ../include ${OpenCV_INCLUDE_DIRS} ${CUDA_INCLUDE_DIRS})
 target_include_directories(control PUBLIC ../include ${OpenCV_INCLUDE_DIRS} ${CUDA_INCLUDE_DIRS})
+target_include_directories(position PUBLIC ../include ${OpenCV_INCLUDE_DIRS})
 target_include_directories(app_core PUBLIC ../include ${OpenCV_INCLUDE_DIRS})
 
 target_link_libraries(hardware PUBLIC common ${OpenCV_LIBS} i2c)
 target_link_libraries(sensor PUBLIC common )
 target_link_libraries(perception PUBLIC common ${OpenCV_LIBS} ${CUDA_LIBRARIES} nvinfer nvinfer_plugin)
 target_link_libraries(control PUBLIC common ${OpenCV_LIBS})
+target_link_libraries(position PUBLIC common ${OpenCV_LIBS})
 target_link_libraries(app_core PUBLIC
     common
     hardware

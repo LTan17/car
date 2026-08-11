@@ -1,5 +1,7 @@
 #include "hardware/Motor.h"
 #include "hardware/Servo.h"
+#include "position/PositionKalmanFilter.h"
+#include "position/SlipCompensationMap.h"
 #include "sensor/BNO055.h"
 #include "sensor/pmw3901.h"
 
@@ -10,33 +12,19 @@
 #include <exception>
 #include <iomanip>
 #include <iostream>
+#include <string>
 #include <thread>
-#include <cstddef>
-#include <limits>
-
-struct SlipCompensation
-{
-    float velocityCmS;
-    float steeringDeg;
-    float a;  // Hệ số vận tốc dọc.
-    float b;  // Hệ số vận tốc ngang.
-};
-
-constexpr SlipCompensation kSlipTable[] =
-{
-    {10.0f, 30.0f, 0.981f, 0.043f},
-    {20.0f, 30.0f, 0.996f, 0.021f},
-
-    {10.0f, 40.0f, 0.947f, 0.055f},
-    {20.0f, 40.0f, 0.973f, 0.016f},
-    {30.0f, 40.0f, 0.985f, -0.008f},
-};
 
 namespace
 {
     volatile std::sig_atomic_t stopRequested = 0;
 
     constexpr float PI = 3.14159265358979323846f;
+
+    constexpr float KALMAN_ACCELERATION_NOISE_STD_DEV_CM_S2 = 20.0f;
+    constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 3.0f;
+    constexpr float OPTICAL_VELOCITY_NOISE_STD_DEV_CM_S = 2.0f;
+    constexpr float OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM = 9.0f;
 
     void HandleSignal(int signal)
     {
@@ -66,10 +54,8 @@ namespace
         return angleDeg;
     }
 
-    float GetVehicleYawDeg(const BNO055::Data& data)
+    float GetVehicleYawDeg(const BNO055::Data &data)
     {
-        // Theo quy ước đang dùng trong test_bno:
-        // vehicleYaw = 360 - rawYaw
         float yawDeg = 360.0f - static_cast<float>(data.eulerDeg.x);
 
         if (yawDeg >= 360.0f)
@@ -85,7 +71,7 @@ namespace
         return yawDeg;
     }
 
-    bool ReadBnoYawDeg(BNO055& bno, float* yawDeg)
+    bool ReadBnoMotion(BNO055 &bno, float *yawDeg, float *yawRateDegS = nullptr)
     {
         if (yawDeg == nullptr)
         {
@@ -93,21 +79,30 @@ namespace
         }
 
         BNO055::Data data;
-
         if (!bno.read(data))
         {
-            std::cerr << "BNO055 read failed: "
-                    << bno.lastError()
-                    << '\n';
-
+            std::cerr << "BNO055 read failed: " << bno.lastError() << '\n';
             return false;
         }
 
         *yawDeg = GetVehicleYawDeg(data);
+
+        if (yawRateDegS != nullptr)
+        {
+            *yawRateDegS = static_cast<float>(data.gyroscopeDegPerSec.x - bno.yawRateBiasDegPerSec());
+        }
+
         return true;
     }
 
-    void PrintUsage(const char* programName)
+    bool IsValidOpticalVelocity(const PMW3901::Velocity &velocity)
+    {
+        return velocity.delta_time_s > 0.0 &&
+               velocity.motion_detected &&
+               !velocity.rejected_as_false_motion;
+    }
+
+    void PrintUsage(const char *programName)
     {
         std::cout
             << "Usage:\n"
@@ -118,48 +113,7 @@ namespace
     }
 } // namespace
 
-SlipCompensation getSlipCompensation(float velocityCmS, float servoAngleDeg)
-{
-    // Bảng hiện tại đang lưu độ lớn góc lái.
-    const float steeringMagnitudeDeg = std::fabs(servoAngleDeg);
-
-    std::size_t bestIndex = 0;
-    float bestDistance = std::numeric_limits<float>::max();
-
-    for (std::size_t i = 0;
-         i < std::size(kSlipTable);
-         ++i)
-    {
-        const float velocityError =
-            velocityCmS - kSlipTable[i].velocityCmS;
-
-        const float steeringError =
-            steeringMagnitudeDeg -
-            kSlipTable[i].steeringDeg;
-
-        // Chuẩn hóa để độ và cm/s có ảnh hưởng gần tương đương.
-        const float distance =
-            velocityError * velocityError +
-            steeringError * steeringError;
-
-        if (distance < bestDistance)
-        {
-            bestDistance = distance;
-            bestIndex = i;
-        }
-    }
-
-    SlipCompensation result = kSlipTable[bestIndex];
-
-    if (servoAngleDeg < 0.0f)
-    {
-        result.b = -result.b;
-    }
-
-    return result;
-}
-
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     if (argc < 4)
     {
@@ -170,7 +124,7 @@ int main(int argc, char** argv)
     int servoAngleDeg = 0;
     float motorSpeedCms = 0.0f;
     float runTimeSeconds = 0.0f;
-    int logIntervalMs = 100;
+    int logIntervalMs = 20;
 
     try
     {
@@ -183,17 +137,16 @@ int main(int argc, char** argv)
             logIntervalMs = std::stoi(argv[4]);
         }
     }
-    catch (const std::exception& e)
+    catch (const std::exception &error)
     {
-        std::cerr << "Invalid argument: " << e.what() << '\n';
+        std::cerr << "Invalid argument: " << error.what() << '\n';
         PrintUsage(argv[0]);
         return 1;
     }
 
     if (runTimeSeconds <= 0.0f || logIntervalMs <= 0)
     {
-        std::cerr
-            << "run_time_s and log_interval_ms must be greater than 0\n";
+        std::cerr << "run_time_s and log_interval_ms must be greater than 0\n";
         return 1;
     }
 
@@ -216,32 +169,26 @@ int main(int argc, char** argv)
     BNO055 bno;
     if (!bno.initialize(std::chrono::milliseconds(1000)))
     {
-        std::cerr << "BNO055 init failed: "
-                  << bno.lastError()
-                  << '\n';
-
+        std::cerr << "BNO055 init failed: " << bno.lastError() << '\n';
         return 1;
     }
 
-    std::cout << "BNO055 initialized at address 0x"
-              << std::hex
-              << static_cast<unsigned>(bno.address())
-              << std::dec
-              << "\n";
+    PMW3901 opticalSensor;
+    try
+    {
+        opticalSensor.initialize();
+    }
+    catch (const std::exception &error)
+    {
+        std::cerr << "PMW3901 init failed: " << error.what() << '\n';
+        return 1;
+    }
 
     servo.SetPWMFreq(50);
-
-    std::cout << "Set servo angle: "
-              << servoAngleDeg
-              << " deg\n";
-
     servo.SetAngle(static_cast<int16_t>(servoAngleDeg));
-
-    // Chờ servo quay đến góc đặt trước khi motor bắt đầu chạy.
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
 
     float previousPositionCm = 0.0f;
-
     if (!motor.GetPositionCm(&previousPositionCm))
     {
         std::cerr << "Cannot read initial motor position\n";
@@ -249,201 +196,151 @@ int main(int argc, char** argv)
     }
 
     float initialYawDeg = 0.0f;
-
-    if (!ReadBnoYawDeg(bno, &initialYawDeg))
+    if (!ReadBnoMotion(bno, &initialYawDeg))
     {
         std::cerr << "Cannot read initial BNO yaw\n";
         return 1;
     }
 
-    // Tọa độ ban đầu.
-    float xCm = 0.0f;
-    float yCm = 0.0f;
+    SlipCompensationMap slipMap;
+    PositionKalmanFilter kalman(KALMAN_ACCELERATION_NOISE_STD_DEV_CM_S2);
+    kalman.Reset();
 
-    // Lưu góc lệch cuối cùng, dùng cho đoạn finalDelta sau khi stop.
-    float lastDeltaYawDeg = 0.0f;
+    (void)opticalSensor.readVelocity(0.0f);
 
     std::cout << std::fixed << std::setprecision(3);
-
-    std::cout << "Initial motor position: "
-              << previousPositionCm
-              << " cm\n";
-
-    std::cout << "Initial BNO yaw: "
-              << initialYawDeg
-              << " deg\n";
-
-    std::cout << "Run motor at "
-              << motorSpeedCms
-              << " cm/s for "
-              << runTimeSeconds
-              << " s\n";
+    std::cout << "Initial motor position: " << previousPositionCm << " cm\n";
+    std::cout << "Initial BNO yaw: " << initialYawDeg << " deg\n";
+    std::cout << "Run motor at " << motorSpeedCms << " cm/s for " << runTimeSeconds << " s\n";
 
     motor.SetSpeedCms(motorSpeedCms);
 
     const auto startTime = std::chrono::steady_clock::now();
     const auto runDuration = std::chrono::duration<float>(runTimeSeconds);
+    auto lastTime = startTime;
+    int result = 0;
 
-
-    PMW3901 sensor;
-    sensor.initialize();
-    float distance_x = 0.0f, distance_y = 0.0f;
-
-
-    while (!stopRequested)
+    try
     {
-        const auto now = std::chrono::steady_clock::now();
-        const auto elapsed = now - startTime;
-
-        if (elapsed >= runDuration)
+        while (!stopRequested)
         {
-            break;
-        }
+            const auto now = std::chrono::steady_clock::now();
+            const auto elapsed = now - startTime;
+            if (elapsed >= runDuration)
+            {
+                break;
+            }
 
-        float currentPositionCm = 0.0f;
+            float currentPositionCm = 0.0f;
+            if (!motor.GetPositionCm(&currentPositionCm))
+            {
+                std::cerr << "GetPositionCm failed\n";
+                std::this_thread::sleep_for(std::chrono::milliseconds(logIntervalMs));
+                continue;
+            }
 
-        if (!motor.GetPositionCm(&currentPositionCm))
-        {
-            std::cerr << "GetPositionCm failed\n";
+            float currentYawDeg = 0.0f;
+            float yawRateDegS = 0.0f;
+            if (!ReadBnoMotion(bno, &currentYawDeg, &yawRateDegS))
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(logIntervalMs));
+                continue;
+            }
+
+            const float deltaTimeS = std::chrono::duration<float>(now - lastTime).count();
+            lastTime = now;
+
+            const float deltaSCm = currentPositionCm - previousPositionCm;
+            previousPositionCm = currentPositionCm;
+            const float velocityCmS = deltaSCm / deltaTimeS;
+
+            const float deltaYawDeg = NormalizeAngleDeg(currentYawDeg - initialYawDeg);
+            const float angleRad = DegreeToRadian(deltaYawDeg);
+            const float yawRateRadS = DegreeToRadian(yawRateDegS);
+            const float sinAngle = std::sin(angleRad);
+            const float cosAngle = std::cos(angleRad);
+
+            const SlipCompensation slip = slipMap.Lookup(motorSpeedCms, static_cast<float>(servoAngleDeg));
+
+            const float encoderVelocityX = velocityCmS * (slip.a * sinAngle + slip.b * cosAngle);
+            const float encoderVelocityY = velocityCmS * (slip.a * cosAngle - slip.b * sinAngle);
+
+            kalman.Predict(deltaTimeS);
+            kalman.UpdateVelocity(encoderVelocityX, encoderVelocityY, ENCODER_VELOCITY_NOISE_STD_DEV_CM_S);
+
+            const PMW3901::Velocity opticalVelocity = opticalSensor.readVelocity(-deltaYawDeg);
+            const bool opticalValid = IsValidOpticalVelocity(opticalVelocity);
+
+            // Sensor is behind the center, so positive left yaw moves it to the right.
+            const float centerCorrectionCmS = OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM * yawRateRadS;
+            const float opticalCenterVelocityX = opticalVelocity.vx_cm_s + centerCorrectionCmS * cosAngle;
+            const float opticalCenterVelocityY = opticalVelocity.vy_cm_s - centerCorrectionCmS * sinAngle;
+
+            if (opticalValid)
+            {
+                kalman.UpdateVelocity(opticalCenterVelocityX, opticalCenterVelocityY, OPTICAL_VELOCITY_NOISE_STD_DEV_CM_S);
+            }
+
+            const float elapsedSeconds = std::chrono::duration<float>(elapsed).count();
+
+            std::cout << "t=" << elapsedSeconds << " encoder_v=(" << encoderVelocityX << ", " << encoderVelocityY << ")";
+
+            if (opticalValid)
+            {
+                std::cout << " optical_sensor_v=(" << opticalVelocity.vx_cm_s
+                          << ", " << opticalVelocity.vy_cm_s << ")"
+                          << " optical_center_v=(" << opticalCenterVelocityX
+                          << ", " << opticalCenterVelocityY << ")"
+                          << " yaw_rate=" << yawRateDegS << " deg/s";
+            }
+            else
+            {
+                std::cout << " optical_v=invalid";
+            }
+
+            std::cout << " filtered_v=(" << kalman.VelocityX()
+                      << ", " << kalman.VelocityY() << ")"
+                      << " position=(" << kalman.X()
+                      << ", " << kalman.Y() << ")\n";
 
             std::this_thread::sleep_for(
                 std::chrono::milliseconds(logIntervalMs));
-
-            continue;
         }
-
-        float currentYawDeg = 0.0f;
-
-        if (!ReadBnoYawDeg(bno, &currentYawDeg))
-        {
-            std::this_thread::sleep_for(
-                std::chrono::milliseconds(logIntervalMs));
-
-            continue;
-        }
-
-        // Quãng đường tăng thêm từ lần đọc trước.
-        const float deltaSCm =
-            currentPositionCm - previousPositionCm;
-
-        previousPositionCm = currentPositionCm;
-
-        // Góc lệnh/góc lệch so với yaw ban đầu.
-        const float deltaYawDeg =
-            NormalizeAngleDeg(currentYawDeg - initialYawDeg);
-
-        lastDeltaYawDeg = deltaYawDeg;
-
-        const float angleRad = DegreeToRadian(deltaYawDeg);
-        // if(deltaYawDeg > 90)
-        // {
-        //   break;
-        // }
-        // Theo hệ trục:
-        // y = deltaS * cos(angle)
-        // x = deltaS * sin(angle)
-
-        // const float deltaXCm =
-        //     deltaSCm * std::sin(angleRad);
-
-        // const float deltaYCm =
-        //     deltaSCm * std::cos(angleRad);
-        
-        const SlipCompensation slip = getSlipCompensation(motorSpeedCms, servoAngleDeg);
-
-        const float sinAngle = std::sin(angleRad);
-        const float cosAngle = std::cos(angleRad);
-
-        const float deltaXCm = deltaSCm * (slip.a * sinAngle + slip.b * cosAngle);
-
-        const float deltaYCm = deltaSCm * (slip.a * cosAngle - slip.b * sinAngle);
-
-        // Tích phân rời rạc liên tục.
-        xCm += deltaXCm;
-        yCm += deltaYCm;
-
-        const float elapsedSeconds =
-            std::chrono::duration<float>(elapsed).count();
-
-        std::cout
-            << "[t=" << elapsedSeconds << " s]"
-            << " pos=" << currentPositionCm << " cm"
-            << " dS=" << deltaSCm << " cm"
-            << " angle=" << deltaYawDeg << " deg"
-            << " x=" << xCm << " cm"
-            << " y=" << yCm << " cm\n";
-
-        const PMW3901::Velocity velocity = sensor.readVelocity(-deltaYawDeg);
-        sensor.readDistance(&distance_x, &distance_y);
-        std::cout 
-            << "distance_x = "
-            << distance_x   
-            << " distance_y = "
-            << distance_y
-            <<std::endl;  
-
-        std::this_thread::sleep_for(std::chrono::milliseconds(logIntervalMs));
+    }
+    catch (const std::exception &error)
+    {
+        std::cerr << "Position test failed: " << error.what() << '\n';
+        result = 1;
     }
 
     std::cout << "Stop motor\n";
     motor.SetSpeedCms(0.0f);
     servo.SetAngle(0);
 
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-
-    // Đọc lần cuối để cộng nốt đoạn đường trong lúc dừng.
-    float finalPositionCm = 0.0f;
-
-    if (motor.GetPositionCm(&finalPositionCm))
+    float finalMotorPositionCm = 0.0f;
+    if (motor.GetPositionCm(&finalMotorPositionCm))
     {
-        const float finalDeltaSCm = finalPositionCm - previousPositionCm;
-
-        float finalYawDeg = 0.0f;
-        float finalDeltaYawDeg = lastDeltaYawDeg;
-
-        if (ReadBnoYawDeg(bno, &finalYawDeg))
-        {
-            finalDeltaYawDeg = NormalizeAngleDeg(finalYawDeg - initialYawDeg);
-        }
-        else
-        {
-            std::cerr << "Cannot read final BNO yaw, using last yaw angle\n";
-        }
-
-        const float finalAngleRad = DegreeToRadian(finalDeltaYawDeg);
-
-        xCm += finalDeltaSCm * std::sin(finalAngleRad);
-        yCm += finalDeltaSCm * std::cos(finalAngleRad);
-
         std::cout << "Final motor position: "
-                  << finalPositionCm
-                  << " cm\n";
-
-        std::cout << "Final angle: "
-                  << finalDeltaYawDeg
-                  << " deg\n";
-
-        const PMW3901::Velocity velocity = sensor.readVelocity(-finalDeltaYawDeg);
-        sensor.readDistance(&distance_x, &distance_y);
-
+                  << finalMotorPositionCm << " cm\n";
     }
     else
     {
         std::cerr << "Cannot read final motor position\n";
     }
 
-    std::cout << "Final coordinate:"
-              << " x=" << xCm << " cm,"
-              << " y=" << yCm << " cm\n";
+    float opticalDistanceX = 0.0f;
+    float opticalDistanceY = 0.0f;
+    opticalSensor.readDistance(&opticalDistanceX, &opticalDistanceY);
 
-    std::cout << "distance_x = " << distance_x   
-              << " distance_y = " << distance_y
-              <<std::endl;  
+    std::cout << "Final Kalman coordinate: x=" << kalman.X()
+              << " cm, y=" << kalman.Y() << " cm\n";
+    std::cout << "PMW3901 sensor integrated distance: x=" << opticalDistanceX
+              << " cm, y=" << opticalDistanceY << " cm\n";
 
     if (stopRequested)
     {
         std::cout << "Stopped by Ctrl+C\n";
     }
 
-    return 0;
+    return result;
 }

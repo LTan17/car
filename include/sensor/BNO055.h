@@ -116,6 +116,18 @@ public:
     bool readCalibrationProfile(CalibrationProfile &profile);
     bool writeCalibrationProfile(const CalibrationProfile &profile);
 
+    // Measure the static yaw-rate bias while the board is stationary.
+    // This is used by integrateYawRate() to compute a relative yaw angle.
+    bool measureYawRateDrift(
+        std::chrono::milliseconds duration = std::chrono::milliseconds(500));
+
+    // Integrate the most recent measured yaw rate over dtSeconds.
+    // dtSeconds is the elapsed time in seconds.
+    bool integrateYawRate(double dtSeconds);
+    void resetRelativeYaw(double yawDeg = 0.0) noexcept;
+    [[nodiscard]] double relativeYawDeg() const noexcept;
+    [[nodiscard]] double yawRateBiasDegPerSec() const noexcept;
+
     // axisMapConfig/axisMapSign are raw BNO055 register values.
     // Default mounting: 0x24, 0x00.
     bool setAxisRemap(
@@ -172,6 +184,7 @@ private:
 
     bool readVector(std::uint8_t startReg, double scale, Vector3 &vector);
     bool readQuaternion(Quaternion &quaternion);
+    bool measureYawRateDriftUnlocked(std::chrono::milliseconds duration);
 
     static std::int16_t decodeI16(const std::uint8_t *data) noexcept;
     static void encodeI16(std::int16_t value, std::uint8_t *data) noexcept;
@@ -197,6 +210,11 @@ private:
 
     CalibrationProfile lastSavedProfile_{};
     bool haveLastSavedProfile_{false};
+
+    double yawRateBiasDegPerSec_{0.0};
+    double lastYawRateDegPerSec_{0.0};
+    double relativeYawDeg_{0.0};
+    bool yawBiasMeasured_{false};
 
     mutable std::mutex mutex_;
     std::string lastError_;
