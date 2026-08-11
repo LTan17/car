@@ -214,6 +214,8 @@ void runCalibrationMode(BNO055 &bno)
 
 void runDisplayMode(BNO055 &bno, RunMode mode)
 {
+    auto previousTime = std::chrono::steady_clock::now();
+
     while (true)
     {
         BNO055::Data data;
@@ -224,8 +226,26 @@ void runDisplayMode(BNO055 &bno, RunMode mode)
                       << bno.lastError()
                       << '\n';
 
-            std::this_thread::sleep_for(
-                std::chrono::milliseconds(100));
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            previousTime = std::chrono::steady_clock::now();
+            continue;
+        }
+
+        const auto currentTime = std::chrono::steady_clock::now();
+
+        const double dtSeconds =
+            std::chrono::duration<double>(
+                currentTime - previousTime).count();
+
+        previousTime = currentTime;
+
+        if (!bno.integrateYawRate(dtSeconds))
+        {
+            std::cerr << "BNO055 relative yaw update failed: "
+                      << bno.lastError()
+                      << '\n';
+
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
 
             continue;
         }
@@ -248,10 +268,15 @@ void runDisplayMode(BNO055 &bno, RunMode mode)
             break;
         }
 
+        std::cout << std::fixed
+                  << std::setprecision(2)
+                  << "Relative yaw = "
+                  << bno.relativeYawDeg()
+                  << " deg\n";
+
         std::cout << '\n';
 
-        std::this_thread::sleep_for(
-            std::chrono::milliseconds(100));
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
 }
 

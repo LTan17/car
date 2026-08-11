@@ -454,7 +454,7 @@ bool BNO055::read(Data &data)
     data.calibration.accelerometer = (calibRaw >> 2) & 0x03;
     data.calibration.magnetometer = calibRaw & 0x03;
 
-    lastYawRateDegPerSec_ = data.gyroscopeDegPerSec.x;
+    lastYawRateDegPerSec_ = data.gyroscopeDegPerSec.z;
     return true;
 }
 
@@ -492,7 +492,7 @@ bool BNO055::measureYawRateDriftUnlocked(std::chrono::milliseconds duration)
             return false;
         }
 
-        accumulatedYawRate += gyro.x;
+        accumulatedYawRate += gyro.z;
         ++sampleCount;
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }

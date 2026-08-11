@@ -55,12 +55,13 @@ set(CMAKE_MAKEFILE_PRODUCTS
 # Dependency information for all targets:
 set(CMAKE_DEPEND_INFO_FILES
   "CMakeFiles/main.dir/DependInfo.cmake"
-  "src/CMakeFiles/hardware.dir/DependInfo.cmake"
   "src/CMakeFiles/app_core.dir/DependInfo.cmake"
+  "src/CMakeFiles/hardware.dir/DependInfo.cmake"
   "src/CMakeFiles/common.dir/DependInfo.cmake"
-  "src/CMakeFiles/sensor.dir/DependInfo.cmake"
   "src/CMakeFiles/perception.dir/DependInfo.cmake"
   "src/CMakeFiles/control.dir/DependInfo.cmake"
+  "src/CMakeFiles/sensor.dir/DependInfo.cmake"
+  "src/CMakeFiles/position.dir/DependInfo.cmake"
   "tests/CMakeFiles/test_lane_sign_infer.dir/DependInfo.cmake"
   "tests/CMakeFiles/test_lane_infer.dir/DependInfo.cmake"
   "tests/CMakeFiles/test_sign_infer.dir/DependInfo.cmake"

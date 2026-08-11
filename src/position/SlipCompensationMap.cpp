@@ -46,6 +46,22 @@ SlipCompensation SlipCompensationMap::Lookup(
         }
     }
 
+    // Kiểm tra sai lệch so với mốc gần nhất
+    const float velocityError =
+        std::fabs(velocityCmS - kSlipTable[bestIndex].velocityCmS);
+
+    const float steeringError =
+        std::fabs(steeringMagnitudeDeg - kSlipTable[bestIndex].steeringDeg);
+
+    // Nếu lệch từ 10 trở lên thì không bù slip
+    if (velocityError >= 10.0f || steeringError >= 10.0f)
+    {
+        SlipCompensation result = kSlipTable[bestIndex];
+        result.a = 1.0f;
+        result.b = 0.0f;
+        return result;
+    }
+
     SlipCompensation result = kSlipTable[bestIndex];
 
     if (steeringDeg < 0.0f)

@@ -124,19 +124,6 @@ main/fast:
 .PHONY : main/fast
 
 #=============================================================================
-# Target rules for targets named hardware
-
-# Build rule for target.
-hardware: cmake_check_build_system
-	$(MAKE) -f CMakeFiles/Makefile2 hardware
-.PHONY : hardware
-
-# fast build rule for target.
-hardware/fast:
-	$(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/build
-.PHONY : hardware/fast
-
-#=============================================================================
 # Target rules for targets named app_core
 
 # Build rule for target.
@@ -150,6 +137,19 @@ app_core/fast:
 .PHONY : app_core/fast
 
 #=============================================================================
+# Target rules for targets named hardware
+
+# Build rule for target.
+hardware: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 hardware
+.PHONY : hardware
+
+# fast build rule for target.
+hardware/fast:
+	$(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/build
+.PHONY : hardware/fast
+
+#=============================================================================
 # Target rules for targets named common
 
 # Build rule for target.
@@ -161,19 +161,6 @@ common: cmake_check_build_system
 common/fast:
 	$(MAKE) -f src/CMakeFiles/common.dir/build.make src/CMakeFiles/common.dir/build
 .PHONY : common/fast
-
-#=============================================================================
-# Target rules for targets named sensor
-
-# Build rule for target.
-sensor: cmake_check_build_system
-	$(MAKE) -f CMakeFiles/Makefile2 sensor
-.PHONY : sensor
-
-# fast build rule for target.
-sensor/fast:
-	$(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/build
-.PHONY : sensor/fast
 
 #=============================================================================
 # Target rules for targets named perception
@@ -200,6 +187,32 @@ control: cmake_check_build_system
 control/fast:
 	$(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/build
 .PHONY : control/fast
+
+#=============================================================================
+# Target rules for targets named sensor
+
+# Build rule for target.
+sensor: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 sensor
+.PHONY : sensor
+
+# fast build rule for target.
+sensor/fast:
+	$(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/build
+.PHONY : sensor/fast
+
+#=============================================================================
+# Target rules for targets named position
+
+# Build rule for target.
+position: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 position
+.PHONY : position
+
+# fast build rule for target.
+position/fast:
+	$(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/build
+.PHONY : position/fast
 
 #=============================================================================
 # Target rules for targets named test_lane_sign_infer
@@ -367,12 +380,13 @@ help:
 	@echo "... rebuild_cache"
 	@echo "... main"
 	@echo "... edit_cache"
-	@echo "... hardware"
 	@echo "... app_core"
+	@echo "... hardware"
 	@echo "... common"
-	@echo "... sensor"
 	@echo "... perception"
 	@echo "... control"
+	@echo "... sensor"
+	@echo "... position"
 	@echo "... test_lane_sign_infer"
 	@echo "... test_lane_infer"
 	@echo "... test_sign_infer"

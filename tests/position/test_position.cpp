@@ -21,9 +21,9 @@ namespace
 
     constexpr float PI = 3.14159265358979323846f;
 
-    constexpr float KALMAN_ACCELERATION_NOISE_STD_DEV_CM_S2 = 20.0f;
-    constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 3.0f;
-    constexpr float OPTICAL_VELOCITY_NOISE_STD_DEV_CM_S = 2.0f;
+    constexpr float KALMAN_ACCELERATION_NOISE_STD_DEV_CM_S2 = 25.0f;
+    constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 0.3f;
+    constexpr float OPTICAL_VELOCITY_NOISE_STD_DEV_CM_S = 1.648f;
     constexpr float OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM = 9.0f;
 
     void HandleSignal(int signal)
@@ -111,7 +111,7 @@ namespace
             << "Example:\n"
             << "  " << programName << " 30 5.0 10 100\n";
     }
-} // namespace
+}
 
 int main(int argc, char **argv)
 {
@@ -220,6 +220,13 @@ int main(int argc, char **argv)
     auto lastTime = startTime;
     int result = 0;
 
+
+    float opticalDistanceX = 0.0f;
+    float opticalDistanceY = 0.0f;
+
+    float odomDistanceX = 0.0f;
+    float odomDistanceY = 0.0f;
+
     try
     {
         while (!stopRequested)
@@ -265,16 +272,28 @@ int main(int argc, char **argv)
             const float encoderVelocityX = velocityCmS * (slip.a * sinAngle + slip.b * cosAngle);
             const float encoderVelocityY = velocityCmS * (slip.a * cosAngle - slip.b * sinAngle);
 
+            odomDistanceX += encoderVelocityX * deltaTimeS;
+            odomDistanceY += encoderVelocityY * deltaTimeS;
+
             kalman.Predict(deltaTimeS);
-            kalman.UpdateVelocity(encoderVelocityX, encoderVelocityY, ENCODER_VELOCITY_NOISE_STD_DEV_CM_S);
+            if (encoderVelocityY < 100 && encoderVelocityY > -100)
+                kalman.UpdateVelocity(encoderVelocityX, encoderVelocityY, ENCODER_VELOCITY_NOISE_STD_DEV_CM_S);
 
             const PMW3901::Velocity opticalVelocity = opticalSensor.readVelocity(-deltaYawDeg);
             const bool opticalValid = IsValidOpticalVelocity(opticalVelocity);
 
             // Sensor is behind the center, so positive left yaw moves it to the right.
-            const float centerCorrectionCmS = OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM * yawRateRadS;
+            const float centerCorrectionCmS = -OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM * yawRateRadS;
             const float opticalCenterVelocityX = opticalVelocity.vx_cm_s + centerCorrectionCmS * cosAngle;
             const float opticalCenterVelocityY = opticalVelocity.vy_cm_s - centerCorrectionCmS * sinAngle;
+
+            // std::cout << "rate = " << yawRateRadS
+            //           << " correction: " << centerCorrectionCmS
+            //           << " opticalV=(" << opticalCenterVelocityX 
+            //           << ", " << opticalCenterVelocityY << ")\n";
+
+            opticalDistanceX += opticalCenterVelocityX * deltaTimeS;
+            opticalDistanceY += opticalCenterVelocityY * deltaTimeS;
 
             if (opticalValid)
             {
@@ -283,28 +302,28 @@ int main(int argc, char **argv)
 
             const float elapsedSeconds = std::chrono::duration<float>(elapsed).count();
 
-            std::cout << "t=" << elapsedSeconds << " encoder_v=(" << encoderVelocityX << ", " << encoderVelocityY << ")";
-
+            std::cout << "t=" << elapsedSeconds; 
+            std::cout << " encoder_v=(" << encoderVelocityX << ", " << encoderVelocityY << ")";
+            //           << " distance = (" << opticalDistanceX << ", " << opticalDistanceY << ")\n";
             if (opticalValid)
             {
                 std::cout << " optical_sensor_v=(" << opticalVelocity.vx_cm_s
                           << ", " << opticalVelocity.vy_cm_s << ")"
                           << " optical_center_v=(" << opticalCenterVelocityX
                           << ", " << opticalCenterVelocityY << ")"
-                          << " yaw_rate=" << yawRateDegS << " deg/s";
-            }
+                          << " yaw_rate=" << yawRateDegS << " deg/s\n";
+            }       
             else
             {
-                std::cout << " optical_v=invalid";
+                std::cout << " optical_v = invalid";
             }
 
-            std::cout << " filtered_v=(" << kalman.VelocityX()
-                      << ", " << kalman.VelocityY() << ")"
-                      << " position=(" << kalman.X()
-                      << ", " << kalman.Y() << ")\n";
+            // std::cout << " filtered_v=(" << kalman.VelocityX()
+            //           << ", " << kalman.VelocityY() << ")"
+            //           << " position=(" << kalman.X()
+            //           << ", " << kalman.Y() << ")\n";
 
-            std::this_thread::sleep_for(
-                std::chrono::milliseconds(logIntervalMs));
+            std::this_thread::sleep_for(std::chrono::milliseconds(logIntervalMs));
         }
     }
     catch (const std::exception &error)
@@ -315,27 +334,86 @@ int main(int argc, char **argv)
 
     std::cout << "Stop motor\n";
     motor.SetSpeedCms(0.0f);
-    servo.SetAngle(0);
+    servo.SetAngle(0);      
 
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+
+    float finalAngleRad = 0.0f;
     float finalMotorPositionCm = 0.0f;
     if (motor.GetPositionCm(&finalMotorPositionCm))
     {
-        std::cout << "Final motor position: "
-                  << finalMotorPositionCm << " cm\n";
+        std::cout << "Final motor position: " << finalMotorPositionCm << " cm\n";
+        const float finalDeltaSCm = finalMotorPositionCm - previousPositionCm;
+
+        float finalYawDeg = 0.0f;
+        float finalYawRateDeg = 0.0f;
+        float finalDeltaYawDeg = 0.0f;
+        if (ReadBnoMotion(bno, &finalYawDeg, &finalYawRateDeg))
+        {
+            finalDeltaYawDeg = NormalizeAngleDeg(finalYawDeg - initialYawDeg);
+            finalAngleRad = DegreeToRadian(finalDeltaYawDeg);
+            const float yawRateRadS = DegreeToRadian(finalYawRateDeg);
+            const float finalSinAngle = std::sin(finalAngleRad);
+            const float finalCosAngle = std::cos(finalAngleRad);
+
+            const SlipCompensation finalSlip = slipMap.Lookup(motorSpeedCms, static_cast<float>(servoAngleDeg));
+
+            const auto now = std::chrono::steady_clock::now();
+            const float deltaTimeS = std::chrono::duration<float>(now - lastTime).count();
+
+            const float velocityCmS = finalDeltaSCm / deltaTimeS;
+            const float encoderVelocityX = velocityCmS * (finalSlip.a * finalSinAngle + finalSlip.b * finalCosAngle);
+            const float encoderVelocityY = velocityCmS * (finalSlip.a * finalCosAngle - finalSlip.b * finalSinAngle);
+            odomDistanceX += encoderVelocityX * deltaTimeS;
+            odomDistanceY += encoderVelocityY * deltaTimeS;
+
+            kalman.Predict(deltaTimeS);
+            kalman.UpdateVelocity(encoderVelocityX, encoderVelocityY, ENCODER_VELOCITY_NOISE_STD_DEV_CM_S);
+
+            const PMW3901::Velocity opticalVelocity = opticalSensor.readVelocity(-finalDeltaYawDeg);
+            const bool opticalValid = IsValidOpticalVelocity(opticalVelocity);
+
+            const float centerCorrectionCmS = -OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM * yawRateRadS;
+            const float opticalCenterVelocityX = opticalVelocity.vx_cm_s + centerCorrectionCmS * finalCosAngle;
+            const float opticalCenterVelocityY = opticalVelocity.vy_cm_s - centerCorrectionCmS * finalSinAngle;
+            opticalDistanceX += opticalCenterVelocityX * deltaTimeS;
+            opticalDistanceY += opticalCenterVelocityY * deltaTimeS;
+
+            kalman.UpdateVelocity(opticalCenterVelocityX, opticalCenterVelocityY, OPTICAL_VELOCITY_NOISE_STD_DEV_CM_S);
+
+            std::cout << "Final yaw: " << finalDeltaYawDeg << "deg \n";
+            std::cout << "Final encoder delta: " << finalDeltaSCm << " cm\n";
+        }
+        else
+        {
+            std::cerr << "Cannot read final BNO yaw\n";
+        }
     }
     else
     {
         std::cerr << "Cannot read final motor position\n";
     }
 
-    float opticalDistanceX = 0.0f;
-    float opticalDistanceY = 0.0f;
-    opticalSensor.readDistance(&opticalDistanceX, &opticalDistanceY);
 
-    std::cout << "Final Kalman coordinate: x=" << kalman.X()
-              << " cm, y=" << kalman.Y() << " cm\n";
-    std::cout << "PMW3901 sensor integrated distance: x=" << opticalDistanceX
-              << " cm, y=" << opticalDistanceY << " cm\n";
+    servo.SetAngle(0);
+
+    std::cout << "Final Kalman coordinate: x="
+            << kalman.X()
+            << " cm, y="
+            << kalman.Y()
+            << " cm\n";
+
+    std::cout << "distance: x = "
+            << odomDistanceX
+            << ", y = "
+            << odomDistanceY
+            << std::endl;
+
+    std::cout << "PMW3901 sensor integrated distance: x="
+            << opticalDistanceX + std::sin(finalAngleRad) * OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM
+            << " cm, y="
+            << opticalDistanceY + (OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM - std::cos(finalAngleRad) * OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM)
+            << " cm\n";
 
     if (stopRequested)
     {
@@ -343,4 +421,4 @@ int main(int argc, char **argv)
     }
 
     return result;
-}
+}  
