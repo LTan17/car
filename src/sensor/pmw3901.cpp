@@ -32,6 +32,7 @@ namespace
     constexpr std::size_t MOTION_BURST_LENGTH = 12U;
     constexpr float PI = 3.14159265358979323846f;
     constexpr float DEFAULT_ANGLE = PI;
+    constexpr float OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM = 9.0f;
 
     struct RegisterValue
     {
@@ -272,12 +273,11 @@ void PMW3901::initialize()
     }
 
     std::ostringstream stream;
-    stream << "Khởi tạo PMW3901 thất bại sau " << init_retries_
-           << " lần thử. Lỗi cuối: " << last_error;
+    stream << "Khởi tạo PMW3901 thất bại sau " << init_retries_ << " lần thử. Lỗi cuối: " << last_error;
     throw std::runtime_error(stream.str());
 }
 
-PMW3901::Velocity PMW3901::readVelocity(float heading_deg)
+PMW3901::Velocity PMW3901::readVelocity(float heading_deg, float rate_deg)
 {
     if (!initialized_)
     {
@@ -286,6 +286,7 @@ PMW3901::Velocity PMW3901::readVelocity(float heading_deg)
     }
 
     float heading_rad = degToRad(heading_deg);
+    float rate_rad = degToRad(rate_deg);
 
     const auto sample_time = std::chrono::steady_clock::now();
 
@@ -334,9 +335,15 @@ PMW3901::Velocity PMW3901::readVelocity(float heading_deg)
     /*
      * Vận tốc trong hệ tọa độ robot.
      */
-    const float vx_robot = static_cast<float>(result.delta_x) * scale_factor;
+    const float cos_default = std::cos(DEFAULT_ANGLE);
+    const float sin_default = std::sin(DEFAULT_ANGLE);
+    
+    const float vx_raw = static_cast<float>(result.delta_x) * scale_factor;
+    const float vy_raw = static_cast<float>(result.delta_y) * scale_factor;
 
-    const float vy_robot = static_cast<float>(result.delta_y) * scale_factor;
+    const float vx_robot = vx_raw * cos_default - vy_raw * sin_default;
+    const float vy_robot = vx_raw * sin_default + vy_raw * cos_default;
+
 
     /*
      * Ma trận xoay:
@@ -346,18 +353,20 @@ PMW3901::Velocity PMW3901::readVelocity(float heading_deg)
      *
      * heading_rad có đơn vị radian.
      */
-    const float cos_heading = std::cos(heading_rad + DEFAULT_ANGLE);
-    const float sin_heading = std::sin(heading_rad + DEFAULT_ANGLE);
+    const float cos_heading = std::cos(heading_rad);
+    const float sin_heading = std::sin(heading_rad);
 
-    result.vx_cm_s = vx_robot * cos_heading - vy_robot * sin_heading;
-    result.vy_cm_s = vx_robot * sin_heading + vy_robot * cos_heading;
+    const float centerCorrectionCmS = OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM * rate_rad;
+    const float vx_center_robot = -vx_robot - centerCorrectionCmS;
+    const float vy_center_robot = vy_robot;
 
-    /*
-     * Tích phân vận tốc để tính quãng đường
-     * trong hệ tọa độ toàn cục.
-     *
-     * distance_x_, distance_y_: cm
-     */
+    result.vx_cm_s = vx_center_robot * cos_heading - vy_center_robot * sin_heading;
+    result.vy_cm_s = vx_center_robot * sin_heading + vy_center_robot * cos_heading;
+
+    // std::cout << "\nv_robot = (" << vx_robot << ", " << vy_robot << "), "
+    //           << "v_center = (" << vx_center_robot << ", " << vy_center_robot << "), "
+    //           << "correction: " << centerCorrectionCmS << ", heading: " << heading_deg << std::endl;
+
     distance_x_ += result.vx_cm_s * static_cast<float>(result.delta_time_s);
     distance_y_ += result.vy_cm_s * static_cast<float>(result.delta_time_s);
 
