@@ -337,13 +337,12 @@ PMW3901::Velocity PMW3901::readVelocity(float heading_deg, float rate_deg)
      */
     const float cos_default = std::cos(DEFAULT_ANGLE);
     const float sin_default = std::sin(DEFAULT_ANGLE);
-    
+
     const float vx_raw = static_cast<float>(result.delta_x) * scale_factor;
     const float vy_raw = static_cast<float>(result.delta_y) * scale_factor;
 
     const float vx_robot = vx_raw * cos_default - vy_raw * sin_default;
     const float vy_robot = vx_raw * sin_default + vy_raw * cos_default;
-
 
     /*
      * Ma trận xoay:
@@ -366,7 +365,7 @@ PMW3901::Velocity PMW3901::readVelocity(float heading_deg, float rate_deg)
     // std::cout << "\nv_robot = (" << vx_robot << ", " << vy_robot << "), "
     //           << "v_center = (" << vx_center_robot << ", " << vy_center_robot << "), "
     //           << "correction: " << centerCorrectionCmS << ", heading: " << heading_deg << std::endl;
-
+    std::cout << "(x_raw, y_raw) = (" << static_cast<int>(raw_x) << ", " << static_cast<int>(raw_y) << ")" << std::endl;
     distance_x_ += result.vx_cm_s * static_cast<float>(result.delta_time_s);
     distance_y_ += result.vy_cm_s * static_cast<float>(result.delta_time_s);
 
