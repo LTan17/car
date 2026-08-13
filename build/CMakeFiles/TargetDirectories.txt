@@ -15,10 +15,11 @@
 /home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_lane_infer.dir
 /home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_sign_infer.dir
 /home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_oled.dir
-/home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_servo.dir
 /home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_pmw3901.dir
+/home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_servo.dir
 /home/car4/Desktop/CAR3/build/tests/CMakeFiles/rebuild_cache.dir
 /home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_camera.dir
 /home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_position.dir
+/home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_ekf.dir
 /home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_motor.dir
 /home/car4/Desktop/CAR3/build/tests/CMakeFiles/test_bno055.dir

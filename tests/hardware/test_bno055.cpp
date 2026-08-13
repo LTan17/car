@@ -84,20 +84,20 @@ void printAll(const BNO055::Data &data)
         vehicleYaw -= 360.0;
     }
 
-    std::cout << "Euler:\n"
-            << "  Yaw   = " << vehicleYaw   << " deg\n"
-            << "  Roll  = " << vehicleRoll  << " deg\n"
-            << "  Pitch = " << vehiclePitch << " deg\n";
+    //std::cout << "Euler:\n"
+    //        << "  Yaw   = " << vehicleYaw   << " deg\n"
+    //        << "  Roll  = " << vehicleRoll  << " deg\n"
+    //        << "  Pitch = " << vehiclePitch << " deg\n";
 
     std::cout << "Gyroscope:\n"
-              << "  X = " << data.gyroscopeDegPerSec.x << " deg/s\n"
-              << "  Y = " << data.gyroscopeDegPerSec.y << " deg/s\n"
+              //<< "  X = " << data.gyroscopeDegPerSec.x << " deg/s\n"
+              //<< "  Y = " << data.gyroscopeDegPerSec.y << " deg/s\n"
               << "  Z = " << data.gyroscopeDegPerSec.z << " deg/s\n";
 
-    std::cout << "Acceleration:\n"
-              << "  X = " << data.accelerationMps2.x << " m/s^2\n"
-              << "  Y = " << data.accelerationMps2.y << " m/s^2\n"
-              << "  Z = " << data.accelerationMps2.z << " m/s^2\n";
+    //std::cout << "Acceleration:\n"
+              //<< "  X = " << data.accelerationMps2.x << " m/s^2\n"
+              //<< "  Y = " << data.accelerationMps2.y << " m/s^2\n"
+              //<< "  Z = " << data.accelerationMps2.z << " m/s^2\n";
 }
 
 void runCalibrationMode(BNO055 &bno)

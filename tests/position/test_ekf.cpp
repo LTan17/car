@@ -20,10 +20,10 @@ namespace
     volatile std::sig_atomic_t stopRequested = 0;
 
     constexpr float PI = 3.14159265358979323846f;
-    constexpr float BNO_YAW_NOISE_STD_DEV_DEG = 2.0f;
-    constexpr float BNO_YAW_RATE_NOISE_STD_DEV_DEG_S = 1.0f;
-    constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 0.5f;
-    constexpr float OPTICAL_VELOCITY_NOISE_STD_DEV_CM_S = 1.148f;
+    constexpr float BNO_YAW_NOISE_STD_DEV_DEG = 0.1f;
+    constexpr float BNO_YAW_RATE_NOISE_STD_DEV_DEG_S = 0.1f;
+    constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 0.39f;
+    constexpr float OPTICAL_VELOCITY_NOISE_STD_DEV_CM_S = 1.1f;
 
     void HandleSignal(int signal)
     {
@@ -445,10 +445,10 @@ int main(int argc, char **argv)
                 UpdateOptical(filter, opticalVelocity.vx_cm_s, opticalVelocity.vy_cm_s, opticalVariance, opticalVariance);
             }
 
-            std::cout << "t=" << std::chrono::duration<float>(elapsed).count()
-                      << " encoder_vy=" << encoderVelocityCmS
-                      << " bno=(yaw=" << RadianToDegree(relativeYawRad)
-                      << " deg, rate=" << yawRateDegS << " deg/s)";
+            std::cout //<< "t=" << std::chrono::duration<float>(elapsed).count()
+                      << " encoder_vy=" << encoderVelocityCmS;
+                      //<< " bno=(yaw=" << RadianToDegree(relativeYawRad)
+                      //<< " deg, rate=" << yawRateDegS << " deg/s)";
             if (opticalValid)
             {
                 std::cout << " optical_body_v=(" << opticalVelocity.vx_cm_s
@@ -458,12 +458,13 @@ int main(int argc, char **argv)
             {
                 std::cout << " optical_body_v=invalid";
             }
-            std::cout << " ekf_pose=(" << filter.X() << ", " << filter.Y()
-                      << ", " << RadianToDegree(filter.Yaw()) << " deg)"
-                      << " ekf_body_v=(" << filter.VelocityX() << ", "
-                      << filter.VelocityY() << ")"
-                      << " ekf_rate=" << RadianToDegree(filter.YawRate())
-                      << " deg/s\n";
+            // std::cout << " ekf_pose=(" << filter.X() << ", " << filter.Y()
+            //           << ", " << RadianToDegree(filter.Yaw()) << " deg)"
+            //           << " ekf_body_v=(" << filter.VelocityX() << ", "
+            //           << filter.VelocityY() << ")"
+            //           << " ekf_rate=" << RadianToDegree(filter.YawRate())
+            //           << " deg/s";
+	    std::cout << std::endl;
 
             std::this_thread::sleep_for(std::chrono::milliseconds(logIntervalMs));
         }
@@ -529,7 +530,7 @@ int main(int argc, char **argv)
 
             std::cout << "settling_t="
                       << std::chrono::duration<float>(now - settlingStartTime).count()
-                      << " encoder_vy=" << encoderVelocityCmS;
+                      << " v = (0, " << encoderVelocityCmS << ") ";
             if (opticalValid)
             {
                 std::cout << " optical_body_v=(" << opticalVelocity.vx_cm_s

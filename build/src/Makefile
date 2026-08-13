@@ -566,6 +566,33 @@ perception/SignPerception.cpp.s:
 	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/perception.dir/build.make src/CMakeFiles/perception.dir/perception/SignPerception.cpp.s
 .PHONY : perception/SignPerception.cpp.s
 
+position/ExtendedKalmanFilter.o: position/ExtendedKalmanFilter.cpp.o
+
+.PHONY : position/ExtendedKalmanFilter.o
+
+# target to build an object file
+position/ExtendedKalmanFilter.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/position/ExtendedKalmanFilter.cpp.o
+.PHONY : position/ExtendedKalmanFilter.cpp.o
+
+position/ExtendedKalmanFilter.i: position/ExtendedKalmanFilter.cpp.i
+
+.PHONY : position/ExtendedKalmanFilter.i
+
+# target to preprocess a source file
+position/ExtendedKalmanFilter.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/position/ExtendedKalmanFilter.cpp.i
+.PHONY : position/ExtendedKalmanFilter.cpp.i
+
+position/ExtendedKalmanFilter.s: position/ExtendedKalmanFilter.cpp.s
+
+.PHONY : position/ExtendedKalmanFilter.s
+
+# target to generate assembly for a file
+position/ExtendedKalmanFilter.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/position/ExtendedKalmanFilter.cpp.s
+.PHONY : position/ExtendedKalmanFilter.cpp.s
+
 position/PositionKalmanFilter.o: position/PositionKalmanFilter.cpp.o
 
 .PHONY : position/PositionKalmanFilter.o
@@ -728,6 +755,9 @@ help:
 	@echo "... perception/SignPerception.o"
 	@echo "... perception/SignPerception.i"
 	@echo "... perception/SignPerception.s"
+	@echo "... position/ExtendedKalmanFilter.o"
+	@echo "... position/ExtendedKalmanFilter.i"
+	@echo "... position/ExtendedKalmanFilter.s"
 	@echo "... position/PositionKalmanFilter.o"
 	@echo "... position/PositionKalmanFilter.i"
 	@echo "... position/PositionKalmanFilter.s"

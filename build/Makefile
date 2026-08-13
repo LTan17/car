@@ -267,19 +267,6 @@ test_oled/fast:
 .PHONY : test_oled/fast
 
 #=============================================================================
-# Target rules for targets named test_servo
-
-# Build rule for target.
-test_servo: cmake_check_build_system
-	$(MAKE) -f CMakeFiles/Makefile2 test_servo
-.PHONY : test_servo
-
-# fast build rule for target.
-test_servo/fast:
-	$(MAKE) -f tests/CMakeFiles/test_servo.dir/build.make tests/CMakeFiles/test_servo.dir/build
-.PHONY : test_servo/fast
-
-#=============================================================================
 # Target rules for targets named test_pmw3901
 
 # Build rule for target.
@@ -291,6 +278,19 @@ test_pmw3901: cmake_check_build_system
 test_pmw3901/fast:
 	$(MAKE) -f tests/CMakeFiles/test_pmw3901.dir/build.make tests/CMakeFiles/test_pmw3901.dir/build
 .PHONY : test_pmw3901/fast
+
+#=============================================================================
+# Target rules for targets named test_servo
+
+# Build rule for target.
+test_servo: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_servo
+.PHONY : test_servo
+
+# fast build rule for target.
+test_servo/fast:
+	$(MAKE) -f tests/CMakeFiles/test_servo.dir/build.make tests/CMakeFiles/test_servo.dir/build
+.PHONY : test_servo/fast
 
 #=============================================================================
 # Target rules for targets named test_camera
@@ -317,6 +317,19 @@ test_position: cmake_check_build_system
 test_position/fast:
 	$(MAKE) -f tests/CMakeFiles/test_position.dir/build.make tests/CMakeFiles/test_position.dir/build
 .PHONY : test_position/fast
+
+#=============================================================================
+# Target rules for targets named test_ekf
+
+# Build rule for target.
+test_ekf: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_ekf
+.PHONY : test_ekf
+
+# fast build rule for target.
+test_ekf/fast:
+	$(MAKE) -f tests/CMakeFiles/test_ekf.dir/build.make tests/CMakeFiles/test_ekf.dir/build
+.PHONY : test_ekf/fast
 
 #=============================================================================
 # Target rules for targets named test_motor
@@ -391,10 +404,11 @@ help:
 	@echo "... test_lane_infer"
 	@echo "... test_sign_infer"
 	@echo "... test_oled"
-	@echo "... test_servo"
 	@echo "... test_pmw3901"
+	@echo "... test_servo"
 	@echo "... test_camera"
 	@echo "... test_position"
+	@echo "... test_ekf"
 	@echo "... test_motor"
 	@echo "... test_bno055"
 	@echo "... main.o"

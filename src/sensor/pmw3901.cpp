@@ -341,8 +341,8 @@ PMW3901::Velocity PMW3901::readVelocity(float heading_deg, float rate_deg)
     const float vx_raw = static_cast<float>(result.delta_x) * scale_factor;
     const float vy_raw = static_cast<float>(result.delta_y) * scale_factor;
 
-    std::cout << "(x_raw, y_raw) = (" << static_cast<int>(raw_x) << ", " << static_cast<int>(raw_y) << ")";
-    // std::cout << "(v_xraw, v_yraw) = (" << vx_raw << ", " << vy_raw << ")" << std::endl;
+    // std::cout << "(x_raw, y_raw) = (" << static_cast<int>(raw_x) << ", " << static_cast<int>(raw_y) << ")";
+    // std::cout << "(v_xraw, v_yraw) = (" << vx_raw << ", " << vy_raw << ")";
 
     const float vx_robot = vx_raw * cos_default - vy_raw * sin_default;
     const float vy_robot = vx_raw * sin_default + vy_raw * cos_default;
@@ -362,13 +362,13 @@ PMW3901::Velocity PMW3901::readVelocity(float heading_deg, float rate_deg)
     const float vx_center_robot = -vx_robot - centerCorrectionCmS;
     const float vy_center_robot = vy_robot;
 
-    result.vx_cm_s = vx_center_robot; // * cos_heading - vy_center_robot * sin_heading;
-    result.vy_cm_s = vx_center_robot; // * sin_heading + vy_center_robot * cos_heading;
+    result.vx_cm_s = vx_center_robot;
+    result.vy_cm_s = vy_center_robot;
+    // result.vx_cm_s = vx_center_robot * cos_heading - vy_center_robot * sin_heading;
+    // result.vy_cm_s = vx_center_robot * sin_heading + vy_center_robot * cos_heading;
 
-    // std::cout << "v_robot = (" << vx_robot << ", " << vy_robot << "), t = " << result.delta_time_s;
-    //           << "v_center = (" << vx_center_robot << ", " << vy_center_robot << "), "
-    //           << "correction: " << centerCorrectionCmS << ", heading: " << heading_deg << std::endl;
-
+    // std::cout << "v_center = (" << vx_center_robot << ", " << vy_center_robot << ")\n";
+    
     // distance_x_ += result.vx_cm_s * static_cast<float>(result.delta_time_s);
     // distance_y_ += result.vy_cm_s * static_cast<float>(result.delta_time_s);
 
