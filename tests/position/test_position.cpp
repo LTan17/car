@@ -298,6 +298,7 @@ int main(int argc, char **argv)
             {
                 std::cout << " optical_sensor_v=(" << opticalVelocity.vx_cm_s
                           << ", " << opticalVelocity.vy_cm_s << ")\n";
+		continue;
             }       
             else
             {
