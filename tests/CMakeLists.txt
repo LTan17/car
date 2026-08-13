@@ -10,6 +10,9 @@ target_link_libraries(test_servo PRIVATE hardware)
 add_executable(test_position position/test_position.cpp)
 target_link_libraries(test_position PRIVATE hardware sensor position)
 
+add_executable(test_ekf position/test_ekf.cpp)
+target_link_libraries(test_ekf PRIVATE hardware sensor position)
+
 add_executable(test_bno055 hardware/test_bno055.cpp)
 target_link_libraries(test_bno055 PRIVATE sensor)
 

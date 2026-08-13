@@ -26,6 +26,7 @@ add_library(control STATIC
 )
 
 add_library(position STATIC
+    position/ExtendedKalmanFilter.cpp
     position/PositionKalmanFilter.cpp
     position/SlipCompensationMap.cpp
 )
