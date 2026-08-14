@@ -24,6 +24,7 @@ namespace
     constexpr float BNO_YAW_RATE_NOISE_STD_DEV_DEG_S = 0.1f;
     constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 0.39f;
     constexpr float OPTICAL_VELOCITY_NOISE_STD_DEV_CM_S = 1.1f;
+    constexpr float OPTICAL_LOW_PASS_ALPHA = 0.5f;
 
     void HandleSignal(int signal)
     {
@@ -389,6 +390,23 @@ int main(int argc, char **argv)
         OPTICAL_VELOCITY_NOISE_STD_DEV_CM_S *
         OPTICAL_VELOCITY_NOISE_STD_DEV_CM_S;
 
+    bool opticalLowPassInitialized = false;
+    float filteredOpticalVelocityXCmS = 0.0f;
+    float filteredOpticalVelocityYCmS = 0.0f;
+    const auto ApplyOpticalLowPass = [&](const PMW3901::Velocity &measurement)
+    {
+        if (!opticalLowPassInitialized)
+        {
+            filteredOpticalVelocityXCmS = measurement.vx_cm_s;
+            filteredOpticalVelocityYCmS = measurement.vy_cm_s;
+            opticalLowPassInitialized = true;
+            return;
+        }
+
+        filteredOpticalVelocityXCmS = OPTICAL_LOW_PASS_ALPHA * measurement.vx_cm_s + (1.0f - OPTICAL_LOW_PASS_ALPHA) * filteredOpticalVelocityXCmS;
+        filteredOpticalVelocityYCmS = OPTICAL_LOW_PASS_ALPHA * measurement.vy_cm_s + (1.0f - OPTICAL_LOW_PASS_ALPHA) * filteredOpticalVelocityYCmS;
+    };
+
     std::cout << std::fixed << std::setprecision(3)
               << "Initial motor position: " << previousEncoderPositionCm << " cm\n"
               << "Initial BNO yaw: " << initialYawDeg << " deg\n"
@@ -442,17 +460,24 @@ int main(int argc, char **argv)
             const bool opticalValid = IsValidOpticalVelocity(opticalVelocity);
             if (opticalValid)
             {
-                UpdateOptical(filter, opticalVelocity.vx_cm_s, opticalVelocity.vy_cm_s, opticalVariance, opticalVariance);
+                ApplyOpticalLowPass(opticalVelocity);
+                UpdateOptical(filter,
+                              filteredOpticalVelocityXCmS,
+                              filteredOpticalVelocityYCmS,
+                              opticalVariance,
+                              opticalVariance);
             }
 
             std::cout //<< "t=" << std::chrono::duration<float>(elapsed).count()
-                      << " encoder_vy=" << encoderVelocityCmS;
-                      //<< " bno=(yaw=" << RadianToDegree(relativeYawRad)
-                      //<< " deg, rate=" << yawRateDegS << " deg/s)";
+                << " encoder_vy=" << encoderVelocityCmS;
+            //<< " bno=(yaw=" << RadianToDegree(relativeYawRad)
+            //<< " deg, rate=" << yawRateDegS << " deg/s)";
             if (opticalValid)
             {
-                std::cout << " optical_body_v=(" << opticalVelocity.vx_cm_s
-                          << ", " << opticalVelocity.vy_cm_s << ")";
+                std::cout << " optical_raw_v=(" << opticalVelocity.vx_cm_s
+                          << ", " << opticalVelocity.vy_cm_s << ")"
+                          << " optical_lpf_v=(" << filteredOpticalVelocityXCmS
+                          << ", " << filteredOpticalVelocityYCmS << ")";
             }
             else
             {
@@ -464,7 +489,7 @@ int main(int argc, char **argv)
             //           << filter.VelocityY() << ")"
             //           << " ekf_rate=" << RadianToDegree(filter.YawRate())
             //           << " deg/s";
-	    std::cout << std::endl;
+            std::cout << std::endl;
 
             std::this_thread::sleep_for(std::chrono::milliseconds(logIntervalMs));
         }
@@ -525,7 +550,12 @@ int main(int argc, char **argv)
             const bool opticalValid = IsValidOpticalVelocity(opticalVelocity);
             if (opticalValid)
             {
-                UpdateOptical(filter, opticalVelocity.vx_cm_s, opticalVelocity.vy_cm_s, opticalVariance, opticalVariance);
+                ApplyOpticalLowPass(opticalVelocity);
+                UpdateOptical(filter,
+                              filteredOpticalVelocityXCmS,
+                              filteredOpticalVelocityYCmS,
+                              opticalVariance,
+                              opticalVariance);
             }
 
             std::cout << "settling_t="
@@ -533,8 +563,10 @@ int main(int argc, char **argv)
                       << " v = (0, " << encoderVelocityCmS << ") ";
             if (opticalValid)
             {
-                std::cout << " optical_body_v=(" << opticalVelocity.vx_cm_s
-                          << ", " << opticalVelocity.vy_cm_s << ")";
+                std::cout << " optical_raw_v=(" << opticalVelocity.vx_cm_s
+                          << ", " << opticalVelocity.vy_cm_s << ")"
+                          << " optical_lpf_v=(" << filteredOpticalVelocityXCmS
+                          << ", " << filteredOpticalVelocityYCmS << ")";
             }
             else
             {
