@@ -432,7 +432,7 @@ int main(int argc, char **argv)
     std::exception_ptr ekfThreadException;
 
     std::thread positionThread([&]()
-    {
+                               {
         try
         {
             float previousPositionCm = previousEncoderPositionCm;
@@ -483,11 +483,10 @@ int main(int argc, char **argv)
         {
             positionThreadException = std::current_exception();
             threadsRunning.store(false, std::memory_order_release);
-        }
-    });
+        } });
 
     std::thread ekfThread([&]()
-    {
+                          {
         try
         {
             auto lastPredictTime = startTime;
@@ -602,8 +601,7 @@ int main(int argc, char **argv)
         {
             ekfThreadException = std::current_exception();
             threadsRunning.store(false, std::memory_order_release);
-        }
-    });
+        } });
 
     while (!stopRequested &&
            threadsRunning.load(std::memory_order_acquire) &&
