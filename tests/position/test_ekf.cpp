@@ -4,6 +4,7 @@
 #include "sensor/BNO055.h"
 #include "sensor/pmw3901.h"
 
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <csignal>
@@ -11,6 +12,7 @@
 #include <exception>
 #include <iomanip>
 #include <iostream>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -417,201 +419,225 @@ int main(int argc, char **argv)
 
     const auto startTime = std::chrono::steady_clock::now();
     const auto runDuration = std::chrono::duration<float>(runTimeSeconds);
-    auto lastTime = startTime;
     int result = 0;
 
-    try
+    std::atomic<bool> threadsRunning{true};
+    std::atomic<bool> encoderVelocityReady{false};
+    std::atomic<bool> settling{false};
+    std::atomic<float> sharedEncoderVelocityCmS{0.0f};
+    std::atomic<float> sharedEncoderReadTimeMs{0.0f};
+    std::atomic<std::uint64_t> sharedEncoderVersion{0};
+    std::mutex motorMutex;
+    std::exception_ptr positionThreadException;
+    std::exception_ptr ekfThreadException;
+
+    std::thread positionThread([&]()
     {
-        while (!stopRequested)
+        try
         {
-            const auto now = std::chrono::steady_clock::now();
-            const auto elapsed = now - startTime;
-            if (elapsed >= runDuration)
+            float previousPositionCm = previousEncoderPositionCm;
+            auto previousReadTime = startTime;
+
+            while (threadsRunning.load(std::memory_order_acquire))
             {
-                break;
-            }
+                const auto readStartTime = std::chrono::steady_clock::now();
+                float currentPositionCm = 0.0f;
+                bool readOk = false;
+                {
+                    std::lock_guard<std::mutex> lock(motorMutex);
+                    readOk = motor.GetPositionCm(&currentPositionCm);
+                }
+                const auto readEndTime = std::chrono::steady_clock::now();
 
-            float currentEncoderPositionCm = 0.0f;
-            float currentYawDeg = 0.0f;
-            float yawRateDegS = 0.0f;
+                sharedEncoderReadTimeMs.store(
+                    std::chrono::duration<float, std::milli>(
+                        readEndTime - readStartTime)
+                        .count(),
+                    std::memory_order_relaxed);
 
-            const auto encoderReadStartTime = std::chrono::steady_clock::now();
-            const bool encoderReadOk = motor.GetPositionCm(&currentEncoderPositionCm);
-            const auto encoderReadEndTime = std::chrono::steady_clock::now();
-            const float encoderReadTimeMs =
-                std::chrono::duration<float, std::milli>(
-                    encoderReadEndTime - encoderReadStartTime)
-                    .count();
+                if (readOk)
+                {
+                    const float deltaTimeS =
+                        std::chrono::duration<float>(readEndTime - previousReadTime).count();
+                    if (deltaTimeS > 0.0f)
+                    {
+                        const float velocityCmS =
+                            (currentPositionCm - previousPositionCm) / deltaTimeS;
+                        sharedEncoderVelocityCmS.store(velocityCmS, std::memory_order_relaxed);
+                        encoderVelocityReady.store(true, std::memory_order_release);
+                        sharedEncoderVersion.fetch_add(1, std::memory_order_release);
+                    }
 
-            const auto bnoReadStartTime = std::chrono::steady_clock::now();
-            const bool bnoReadOk = ReadBnoMotion(bno, &currentYawDeg, &yawRateDegS);
-            const auto bnoReadEndTime = std::chrono::steady_clock::now();
-            const float bnoReadTimeMs =
-                std::chrono::duration<float, std::milli>(
-                    bnoReadEndTime - bnoReadStartTime)
-                    .count();
+                    previousPositionCm = currentPositionCm;
+                    previousReadTime = readEndTime;
+                }
+                else
+                {
+                    std::cerr << "Encoder position read failed\n";
+                }
 
-            if (!encoderReadOk || !bnoReadOk)
-            {
-                std::cerr << "sensor_read_ms=(encoder=" << encoderReadTimeMs
-                          << ", bno=" << bnoReadTimeMs << ") failed\n";
                 std::this_thread::sleep_for(std::chrono::milliseconds(logIntervalMs));
-                continue;
             }
-
-            const float deltaTimeS = std::chrono::duration<float>(now - lastTime).count();
-            lastTime = now;
-            const float encoderVelocityCmS = (currentEncoderPositionCm - previousEncoderPositionCm) / deltaTimeS;
-            previousEncoderPositionCm = currentEncoderPositionCm;
-
-            const float relativeYawRad = DegreeToRadian(NormalizeAngleDeg(currentYawDeg - initialYawDeg));
-            const float yawRateRadS = DegreeToRadian(yawRateDegS);
-
-            filter.Predict(deltaTimeS);
-            filter.UpdateYaw(relativeYawRad, yawVariance);
-            UpdateYawRate(filter, yawRateRadS, yawRateVariance);
-            if (std::isfinite(encoderVelocityCmS) && encoderVelocityCmS > -100.0f && encoderVelocityCmS < 100.0f)
-            {
-                UpdateEncoder(filter, encoderVelocityCmS, encoderVariance);
-            }
-
-            const auto opticalReadStartTime = std::chrono::steady_clock::now();
-            const PMW3901::Velocity opticalVelocity =
-                opticalSensor.readVelocity(0.0f, yawRateDegS);
-            const auto opticalReadEndTime = std::chrono::steady_clock::now();
-            const float opticalReadTimeMs =
-                std::chrono::duration<float, std::milli>(
-                    opticalReadEndTime - opticalReadStartTime)
-                    .count();
-            const bool opticalValid = IsValidOpticalVelocity(opticalVelocity);
-            if (opticalValid)
-            {
-                ApplyOpticalLowPass(opticalVelocity);
-                UpdateOptical(filter,
-                              filteredOpticalVelocityXCmS,
-                              filteredOpticalVelocityYCmS,
-                              opticalVariance,
-                              opticalVariance);
-            }
-
-            std::cout << "t=" << std::chrono::duration<float>(elapsed).count()
-                      << " sensor_read_ms=(encoder=" << encoderReadTimeMs
-                      << ", bno=" << bnoReadTimeMs
-                      << ", optical=" << opticalReadTimeMs << ")"
-                      << " encoder_vy=" << encoderVelocityCmS;
-                      //<< " bno=(yaw=" << RadianToDegree(relativeYawRad)
-                      //<< " deg, rate=" << yawRateDegS << " deg/s)";
-            if (opticalValid)
-            {
-                std::cout << " optical_raw_v=(" << opticalVelocity.vx_cm_s
-                          << ", " << opticalVelocity.vy_cm_s << ")"
-                          << " optical_lpf_v=(" << filteredOpticalVelocityXCmS
-                          << ", " << filteredOpticalVelocityYCmS << ")";
-            }
-            else
-            {
-                std::cout << " optical_body_v=invalid";
-            }
-            std::cout << " ekf_pose=(" << filter.X() << ", " << filter.Y()
-                      << ", " << RadianToDegree(filter.Yaw()) << " deg)"
-                      << " ekf_body_v=(" << filter.VelocityX() << ", "
-                      << filter.VelocityY() << ")";
-            //          << " ekf_rate=" << RadianToDegree(filter.YawRate())
-            //           << " deg/s";
-            std::cout << std::endl;
-
-            std::this_thread::sleep_for(std::chrono::milliseconds(logIntervalMs));
         }
-    }
-    catch (const std::exception &error)
+        catch (...)
+        {
+            positionThreadException = std::current_exception();
+            threadsRunning.store(false, std::memory_order_release);
+        }
+    });
+
+    std::thread ekfThread([&]()
     {
-        std::cerr << "EKF position test failed: " << error.what() << '\n';
-        result = 1;
+        try
+        {
+            auto lastPredictTime = startTime;
+            std::uint64_t lastEncoderVersion = 0;
+
+            while (threadsRunning.load(std::memory_order_acquire))
+            {
+                const auto now = std::chrono::steady_clock::now();
+                const float deltaTimeS =
+                    std::chrono::duration<float>(now - lastPredictTime).count();
+
+                float currentYawDeg = 0.0f;
+                float yawRateDegS = 0.0f;
+                const auto bnoReadStartTime = std::chrono::steady_clock::now();
+                const bool bnoReadOk = ReadBnoMotion(
+                    bno, &currentYawDeg, &yawRateDegS);
+                const auto bnoReadEndTime = std::chrono::steady_clock::now();
+                const float bnoReadTimeMs =
+                    std::chrono::duration<float, std::milli>(
+                        bnoReadEndTime - bnoReadStartTime)
+                        .count();
+
+                if (!bnoReadOk)
+                {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(logIntervalMs));
+                    continue;
+                }
+                lastPredictTime = now;
+
+                const float relativeYawRad = DegreeToRadian(
+                    NormalizeAngleDeg(currentYawDeg - initialYawDeg));
+                const float yawRateRadS = DegreeToRadian(yawRateDegS);
+                const std::uint64_t encoderVersion =
+                    sharedEncoderVersion.load(std::memory_order_acquire);
+                const float encoderVelocityCmS =
+                    sharedEncoderVelocityCmS.load(std::memory_order_relaxed);
+                const bool encoderFresh = encoderVersion != lastEncoderVersion;
+                lastEncoderVersion = encoderVersion;
+                const bool encoderValid =
+                    encoderVelocityReady.load(std::memory_order_acquire) &&
+                    std::isfinite(encoderVelocityCmS) &&
+                    encoderVelocityCmS > -100.0f && encoderVelocityCmS < 100.0f;
+
+                filter.Predict(deltaTimeS);
+                filter.UpdateYaw(relativeYawRad, yawVariance);
+                UpdateYawRate(filter, yawRateRadS, yawRateVariance);
+                if (encoderValid && encoderFresh)
+                {
+                    UpdateEncoder(filter, encoderVelocityCmS, encoderVariance);
+                }
+
+                const auto opticalReadStartTime = std::chrono::steady_clock::now();
+                const PMW3901::Velocity opticalVelocity =
+                    opticalSensor.readVelocity(0.0f, yawRateDegS);
+                const auto opticalReadEndTime = std::chrono::steady_clock::now();
+                const float opticalReadTimeMs =
+                    std::chrono::duration<float, std::milli>(
+                        opticalReadEndTime - opticalReadStartTime)
+                        .count();
+                const bool opticalValid = IsValidOpticalVelocity(opticalVelocity);
+                if (opticalValid)
+                {
+                    ApplyOpticalLowPass(opticalVelocity);
+                    UpdateOptical(filter,
+                                  filteredOpticalVelocityXCmS,
+                                  filteredOpticalVelocityYCmS,
+                                  opticalVariance,
+                                  opticalVariance);
+                }
+
+                std::cout << (settling.load(std::memory_order_acquire) ? "settling_" : "")
+                          << "t=" << std::chrono::duration<float>(now - startTime).count()
+                          << " sensor_read_ms=(encoder="
+                          << sharedEncoderReadTimeMs.load(std::memory_order_relaxed)
+                          << ", bno=" << bnoReadTimeMs
+                          << ", optical=" << opticalReadTimeMs << ")"
+                          << " encoder_vy=";
+                if (encoderValid)
+                {
+                    std::cout << encoderVelocityCmS;
+                }
+                else
+                {
+                    std::cout << "invalid";
+                }
+                std::cout << " encoder_update="
+                          << (encoderValid && encoderFresh ? "yes" : "no");
+
+                if (opticalValid)
+                {
+                    std::cout << " optical_raw_v=(" << opticalVelocity.vx_cm_s
+                              << ", " << opticalVelocity.vy_cm_s << ")"
+                              << " optical_lpf_v=(" << filteredOpticalVelocityXCmS
+                              << ", " << filteredOpticalVelocityYCmS << ")";
+                }
+                else
+                {
+                    std::cout << " optical_body_v=invalid";
+                }
+
+                std::cout << " ekf_pose=(" << filter.X() << ", " << filter.Y()
+                          << ", " << RadianToDegree(filter.Yaw()) << " deg)"
+                          << " ekf_body_v=(" << filter.VelocityX() << ", "
+                          << filter.VelocityY() << ")"
+                          << " ekf_rate=" << RadianToDegree(filter.YawRate())
+                          << " deg/s\n";
+
+                std::this_thread::sleep_for(std::chrono::milliseconds(logIntervalMs));
+            }
+        }
+        catch (...)
+        {
+            ekfThreadException = std::current_exception();
+            threadsRunning.store(false, std::memory_order_release);
+        }
+    });
+
+    while (!stopRequested &&
+           threadsRunning.load(std::memory_order_acquire) &&
+           std::chrono::steady_clock::now() - startTime < runDuration)
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
 
-    motor.SetSpeedCms(0.0f);
+    {
+        std::lock_guard<std::mutex> lock(motorMutex);
+        motor.SetSpeedCms(0.0f);
+    }
     servo.SetAngle(0);
+    settling.store(true, std::memory_order_release);
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
 
-    const auto settlingStartTime = std::chrono::steady_clock::now();
-    const auto settlingEndTime = settlingStartTime + std::chrono::milliseconds(500);
+    threadsRunning.store(false, std::memory_order_release);
+    positionThread.join();
+    ekfThread.join();
 
     try
     {
-        for (auto now = settlingStartTime; now < settlingEndTime; now = std::chrono::steady_clock::now())
+        if (positionThreadException)
         {
-            const auto remainingMs = std::chrono::duration_cast<std::chrono::milliseconds>(
-                settlingEndTime - now);
-            const int sleepTimeMs = remainingMs.count() < logIntervalMs
-                                        ? static_cast<int>(remainingMs.count())
-                                        : logIntervalMs;
-            std::this_thread::sleep_for(
-                std::chrono::milliseconds(sleepTimeMs > 0 ? sleepTimeMs : 1));
-
-            now = std::chrono::steady_clock::now();
-
-            float currentEncoderPositionCm = 0.0f;
-            float currentYawDeg = 0.0f;
-            float yawRateDegS = 0.0f;
-            if (!motor.GetPositionCm(&currentEncoderPositionCm) ||
-                !ReadBnoMotion(bno, &currentYawDeg, &yawRateDegS))
-            {
-                continue;
-            }
-
-            const float deltaTimeS = std::chrono::duration<float>(now - lastTime).count();
-            lastTime = now;
-            const float encoderVelocityCmS = (currentEncoderPositionCm - previousEncoderPositionCm) / deltaTimeS;
-            previousEncoderPositionCm = currentEncoderPositionCm;
-
-            const float relativeYawRad = DegreeToRadian(NormalizeAngleDeg(currentYawDeg - initialYawDeg));
-            const float yawRateRadS = DegreeToRadian(yawRateDegS);
-
-            filter.Predict(deltaTimeS);
-            filter.UpdateYaw(relativeYawRad, yawVariance);
-            UpdateYawRate(filter, yawRateRadS, yawRateVariance);
-            if (std::isfinite(encoderVelocityCmS) &&
-                encoderVelocityCmS > -100.0f && encoderVelocityCmS < 100.0f)
-            {
-                UpdateEncoder(filter, encoderVelocityCmS, encoderVariance);
-            }
-
-            const PMW3901::Velocity opticalVelocity = opticalSensor.readVelocity(0.0f, yawRateDegS);
-            const bool opticalValid = IsValidOpticalVelocity(opticalVelocity);
-            if (opticalValid)
-            {
-                ApplyOpticalLowPass(opticalVelocity);
-                UpdateOptical(filter,
-                              filteredOpticalVelocityXCmS,
-                              filteredOpticalVelocityYCmS,
-                              opticalVariance,
-                              opticalVariance);
-            }
-
-            std::cout << "settling_t="
-                      << std::chrono::duration<float>(now - settlingStartTime).count()
-                      << " v = (0, " << encoderVelocityCmS << ") ";
-            if (opticalValid)
-            {
-                std::cout << " optical_raw_v=(" << opticalVelocity.vx_cm_s
-                          << ", " << opticalVelocity.vy_cm_s << ")"
-                          << " optical_lpf_v=(" << filteredOpticalVelocityXCmS
-                          << ", " << filteredOpticalVelocityYCmS << ")";
-            }
-            else
-            {
-                std::cout << " optical_body_v=invalid";
-            }
-            std::cout << " ekf_pose=(" << filter.X() << ", " << filter.Y()
-                      << ", " << RadianToDegree(filter.Yaw()) << " deg)"
-                      << " ekf_body_v=(" << filter.VelocityX() << ", "
-                      << filter.VelocityY() << ")"
-                      << " ekf_rate=" << RadianToDegree(filter.YawRate())
-                      << " deg/s\n";
+            std::rethrow_exception(positionThreadException);
+        }
+        if (ekfThreadException)
+        {
+            std::rethrow_exception(ekfThreadException);
         }
     }
     catch (const std::exception &error)
     {
-        std::cerr << "EKF settling test failed: " << error.what() << '\n';
+        std::cerr << "EKF threaded test failed: " << error.what() << '\n';
         result = 1;
     }
 

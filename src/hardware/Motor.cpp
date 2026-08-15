@@ -214,11 +214,7 @@ bool Motor::GetStatus(char *buffer, std::size_t bufferSize)
     // Đọc toàn bộ dữ liệu trả về cho đến khi timeout.
     while (totalBytes < sizeof(rawBuffer) - 1)
     {
-        const ssize_t bytesRead =
-            ::read(
-                _device,
-                rawBuffer + totalBytes,
-                sizeof(rawBuffer) - 1 - totalBytes);
+        const ssize_t bytesRead = ::read(_device, rawBuffer + totalBytes, sizeof(rawBuffer) - 1 - totalBytes);
 
         if (bytesRead > 0)
         {
