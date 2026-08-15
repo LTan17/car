@@ -434,8 +434,27 @@ int main(int argc, char **argv)
             float currentEncoderPositionCm = 0.0f;
             float currentYawDeg = 0.0f;
             float yawRateDegS = 0.0f;
-            if (!motor.GetPositionCm(&currentEncoderPositionCm) || !ReadBnoMotion(bno, &currentYawDeg, &yawRateDegS))
+
+            const auto encoderReadStartTime = std::chrono::steady_clock::now();
+            const bool encoderReadOk = motor.GetPositionCm(&currentEncoderPositionCm);
+            const auto encoderReadEndTime = std::chrono::steady_clock::now();
+            const float encoderReadTimeMs =
+                std::chrono::duration<float, std::milli>(
+                    encoderReadEndTime - encoderReadStartTime)
+                    .count();
+
+            const auto bnoReadStartTime = std::chrono::steady_clock::now();
+            const bool bnoReadOk = ReadBnoMotion(bno, &currentYawDeg, &yawRateDegS);
+            const auto bnoReadEndTime = std::chrono::steady_clock::now();
+            const float bnoReadTimeMs =
+                std::chrono::duration<float, std::milli>(
+                    bnoReadEndTime - bnoReadStartTime)
+                    .count();
+
+            if (!encoderReadOk || !bnoReadOk)
             {
+                std::cerr << "sensor_read_ms=(encoder=" << encoderReadTimeMs
+                          << ", bno=" << bnoReadTimeMs << ") failed\n";
                 std::this_thread::sleep_for(std::chrono::milliseconds(logIntervalMs));
                 continue;
             }
@@ -456,7 +475,14 @@ int main(int argc, char **argv)
                 UpdateEncoder(filter, encoderVelocityCmS, encoderVariance);
             }
 
-            const PMW3901::Velocity opticalVelocity = opticalSensor.readVelocity(0.0f, yawRateDegS);
+            const auto opticalReadStartTime = std::chrono::steady_clock::now();
+            const PMW3901::Velocity opticalVelocity =
+                opticalSensor.readVelocity(0.0f, yawRateDegS);
+            const auto opticalReadEndTime = std::chrono::steady_clock::now();
+            const float opticalReadTimeMs =
+                std::chrono::duration<float, std::milli>(
+                    opticalReadEndTime - opticalReadStartTime)
+                    .count();
             const bool opticalValid = IsValidOpticalVelocity(opticalVelocity);
             if (opticalValid)
             {
@@ -469,6 +495,9 @@ int main(int argc, char **argv)
             }
 
             std::cout << "t=" << std::chrono::duration<float>(elapsed).count()
+                      << " sensor_read_ms=(encoder=" << encoderReadTimeMs
+                      << ", bno=" << bnoReadTimeMs
+                      << ", optical=" << opticalReadTimeMs << ")"
                       << " encoder_vy=" << encoderVelocityCmS;
                       //<< " bno=(yaw=" << RadianToDegree(relativeYawRad)
                       //<< " deg, rate=" << yawRateDegS << " deg/s)";
