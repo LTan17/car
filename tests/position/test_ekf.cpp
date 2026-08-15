@@ -436,7 +436,7 @@ int main(int argc, char **argv)
             float yawRateDegS = 0.0f;
 
             const auto encoderReadStartTime = std::chrono::steady_clock::now();
-            const bool encoderReadOk = motor.GetPositionCm(&currentEncoderPositionCm);
+            const bool encoderReadOk = true;// motor.GetPositionCm(&currentEncoderPositionCm);
             const auto encoderReadEndTime = std::chrono::steady_clock::now();
             const float encoderReadTimeMs =
                 std::chrono::duration<float, std::milli>(
@@ -461,7 +461,7 @@ int main(int argc, char **argv)
 
             const float deltaTimeS = std::chrono::duration<float>(now - lastTime).count();
             lastTime = now;
-            const float encoderVelocityCmS = (currentEncoderPositionCm - previousEncoderPositionCm) / deltaTimeS;
+            const float encoderVelocityCmS = 10.0f; (currentEncoderPositionCm - previousEncoderPositionCm) / deltaTimeS;
             previousEncoderPositionCm = currentEncoderPositionCm;
 
             const float relativeYawRad = DegreeToRadian(NormalizeAngleDeg(currentYawDeg - initialYawDeg));
@@ -552,7 +552,7 @@ int main(int argc, char **argv)
             float currentEncoderPositionCm = 0.0f;
             float currentYawDeg = 0.0f;
             float yawRateDegS = 0.0f;
-            if (!motor.GetPositionCm(&currentEncoderPositionCm) ||
+            if (//!motor.GetPositionCm(&currentEncoderPositionCm) ||
                 !ReadBnoMotion(bno, &currentYawDeg, &yawRateDegS))
             {
                 continue;
@@ -560,7 +560,7 @@ int main(int argc, char **argv)
 
             const float deltaTimeS = std::chrono::duration<float>(now - lastTime).count();
             lastTime = now;
-            const float encoderVelocityCmS = (currentEncoderPositionCm - previousEncoderPositionCm) / deltaTimeS;
+            const float encoderVelocityCmS = 10.f;//(currentEncoderPositionCm - previousEncoderPositionCm) / deltaTimeS;
             previousEncoderPositionCm = currentEncoderPositionCm;
 
             const float relativeYawRad = DegreeToRadian(NormalizeAngleDeg(currentYawDeg - initialYawDeg));
