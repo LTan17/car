@@ -445,7 +445,7 @@ int main(int argc, char **argv)
                 UpdateOptical(filter, opticalVelocity.vx_cm_s, opticalVelocity.vy_cm_s, opticalVariance, opticalVariance);
             }
 
-            std::cout //<< "t=" << std::chrono::duration<float>(elapsed).count()
+            std::cout << "t=" << std::chrono::duration<float>(elapsed).count()
                       << " encoder_vy=" << encoderVelocityCmS;
                       //<< " bno=(yaw=" << RadianToDegree(relativeYawRad)
                       //<< " deg, rate=" << yawRateDegS << " deg/s)";
@@ -458,11 +458,11 @@ int main(int argc, char **argv)
             {
                 std::cout << " optical_body_v=invalid";
             }
-            // std::cout << " ekf_pose=(" << filter.X() << ", " << filter.Y()
-            //           << ", " << RadianToDegree(filter.Yaw()) << " deg)"
-            //           << " ekf_body_v=(" << filter.VelocityX() << ", "
-            //           << filter.VelocityY() << ")"
-            //           << " ekf_rate=" << RadianToDegree(filter.YawRate())
+            std::cout << " ekf_pose=(" << filter.X() << ", " << filter.Y()
+                      << ", " << RadianToDegree(filter.Yaw()) << " deg)"
+                      << " ekf_body_v=(" << filter.VelocityX() << ", "
+                      << filter.VelocityY() << ")";
+            //          << " ekf_rate=" << RadianToDegree(filter.YawRate())
             //           << " deg/s";
 	    std::cout << std::endl;
 
