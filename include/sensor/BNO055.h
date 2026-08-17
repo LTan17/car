@@ -40,7 +40,6 @@ public:
 
     struct Data
     {
-        // Euler convention from BNO055: x=heading, y=roll, z=pitch.
         Vector3 eulerDeg;
         Quaternion quaternion;
 
@@ -88,9 +87,6 @@ public:
     BNO055(const BNO055 &) = delete;
     BNO055 &operator=(const BNO055 &) = delete;
 
-    // Opens the I2C device, auto-detects 0x28/0x29, configures NDOF,
-    // applies the default axis mapping (+X forward, +Y left, +Z up),
-    // and loads calibration from file when available.
     bool initialize(
         std::chrono::milliseconds timeout = std::chrono::milliseconds(1000));
 
@@ -100,14 +96,10 @@ public:
     [[nodiscard]] std::uint8_t address() const noexcept;
     [[nodiscard]] std::string lastError() const;
 
-    // Blocking snapshot read. Safe to call from one 50 Hz worker thread.
     bool read(Data &data);
 
     bool readCalibrationStatus(CalibrationStatus &status);
 
-    // BNO055 continues automatic background calibration in NDOF mode.
-    // This saves only when all four calibration fields are 3.
-    // Repeated calls do not rewrite the file unless the profile changed.
     bool saveCalibrationIfFullyCalibrated();
 
     bool loadCalibrationFromFile();
@@ -116,20 +108,14 @@ public:
     bool readCalibrationProfile(CalibrationProfile &profile);
     bool writeCalibrationProfile(const CalibrationProfile &profile);
 
-    // Measure the static yaw-rate bias while the board is stationary.
-    // This is used by integrateYawRate() to compute a relative yaw angle.
     bool measureYawRateDrift(
         std::chrono::milliseconds duration = std::chrono::milliseconds(500));
 
-    // Integrate the most recent measured yaw rate over dtSeconds.
-    // dtSeconds is the elapsed time in seconds.
     bool integrateYawRate(double dtSeconds);
     void resetRelativeYaw(double yawDeg = 0.0) noexcept;
     [[nodiscard]] double relativeYawDeg() const noexcept;
     [[nodiscard]] double yawRateBiasDegPerSec() const noexcept;
 
-    // axisMapConfig/axisMapSign are raw BNO055 register values.
-    // Default mounting: 0x24, 0x00.
     bool setAxisRemap(
         std::uint8_t axisMapConfig,
         std::uint8_t axisMapSign);

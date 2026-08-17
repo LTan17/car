@@ -406,10 +406,10 @@ namespace
                     std::cout << "...";
                 }
 
-                std::cout << " of_pose=(" << opticalPoseXCm << ", " << opticalPoseYCm << ")"
-                          << " ekf_pose=(" << context.filter.X() << ", " << context.filter.Y() << ", " << RadianToDegree(context.filter.Yaw()) << " deg)"
-                          << " ekf_v=(" << context.filter.VelocityX() << ", " << context.filter.VelocityY() << ")"
-                          << " rate=" << yawRateRadS << "\n";
+                std::cout << " of_pose=(" < < < < ", " << opticalPoseYCm << ")"
+                                                       << " ekf_pose=(" << context.filter.X() << ", " << context.filter.Y() << ", " << RadianToDegree(context.filter.Yaw()) << " deg)"
+                                                       << " ekf_v=(" << context.filter.VelocityX() << ", " << context.filter.VelocityY() << ")"
+                                                       << " rate=" << yawRateRadS << "\n";
                 std::this_thread::sleep_for(std::chrono::milliseconds(context.logIntervalMs));
             }
         }
@@ -575,8 +575,7 @@ int main(int argc, char **argv)
     const int16_t commandedServoAngleDeg = static_cast<int16_t>(std::abs(servoAngleDeg));
 
     while (!stopRequested &&
-           shared.running.load(std::memory_order_acquire) &&
-           std::chrono::steady_clock::now() - startTime < runDuration)
+           shared.running.load(std::memory_order_acquire))
     {
         char key = '\0';
         while (!stopRequested && terminalInput.ReadKey(&key))

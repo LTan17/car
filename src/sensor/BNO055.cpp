@@ -422,8 +422,6 @@ bool BNO055::read(Data &data)
         return false;
     }
 
-    // Read each contiguous output block. This keeps the class simple and
-    // avoids crossing unrelated status registers in one transaction.
     if (!readVector(REG_EUL_DATA, 16.0, data.eulerDeg) ||
         !readQuaternion(data.quaternion) ||
         !readVector(REG_ACC_DATA, 100.0, data.accelerationMps2) ||
