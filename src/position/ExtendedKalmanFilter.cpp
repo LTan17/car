@@ -98,30 +98,7 @@ void ExtendedKalmanFilter::Update(const cv::Mat &measurement, const cv::Mat &mea
         }
     }
 
-    ApplyUpdate(measurement - measurementMatrix * state_,
-                measurementMatrix,
-                measurementCovariance);
-}
-
-void ExtendedKalmanFilter::UpdateYaw(float yawRad, float yawVariance)
-{
-    if (!std::isfinite(yawRad))
-    {
-        throw std::invalid_argument("yaw measurement must be finite");
-    }
-    if (!std::isfinite(yawVariance) || yawVariance <= 0.0f)
-    {
-        throw std::invalid_argument("yaw variance must be greater than 0");
-    }
-
-    cv::Mat measurementMatrix = cv::Mat::zeros(1, STATE_SIZE, CV_32F);
-    measurementMatrix.at<float>(0, STATE_YAW) = 1.0f;
-
-    const cv::Mat innovation = (cv::Mat_<float>(1, 1) << NormalizeAngle(yawRad - state_.at<float>(STATE_YAW)));
-    const cv::Mat measurementCovariance = (cv::Mat_<float>(1, 1) << yawVariance);
-
-    ApplyUpdate(innovation, measurementMatrix, measurementCovariance);
-    state_.at<float>(STATE_YAW) = NormalizeAngle(state_.at<float>(STATE_YAW));
+    ApplyUpdate(measurement - measurementMatrix * state_, measurementMatrix, measurementCovariance);
 }
 
 const cv::Mat &ExtendedKalmanFilter::State() const
@@ -197,19 +174,16 @@ void ExtendedKalmanFilter::ValidateFiniteMatrix(const cv::Mat &matrix, const cha
     }
 }
 
-void ExtendedKalmanFilter::ApplyUpdate(const cv::Mat &innovation, const cv::Mat &measurementMatrix,
-                                       const cv::Mat &measurementCovariance)
+void ExtendedKalmanFilter::ApplyUpdate(const cv::Mat &innovation, const cv::Mat &measurementMatrix, const cv::Mat &measurementCovariance)
 {
     const cv::Mat innovationCovariance = measurementMatrix * covariance_ * measurementMatrix.t() + measurementCovariance;
     const cv::Mat covarianceMeasurementTranspose = covariance_ * measurementMatrix.t();
 
     cv::Mat kalmanGainTranspose;
-    bool solved = cv::solve(innovationCovariance, covarianceMeasurementTranspose.t(),
-                            kalmanGainTranspose, cv::DECOMP_CHOLESKY);
+    bool solved = cv::solve(innovationCovariance, covarianceMeasurementTranspose.t(), kalmanGainTranspose, cv::DECOMP_CHOLESKY);
     if (!solved)
     {
-        solved = cv::solve(innovationCovariance, covarianceMeasurementTranspose.t(),
-                           kalmanGainTranspose, cv::DECOMP_SVD);
+        solved = cv::solve(innovationCovariance, covarianceMeasurementTranspose.t(), kalmanGainTranspose, cv::DECOMP_SVD);
     }
     if (!solved)
     {
@@ -222,7 +196,6 @@ void ExtendedKalmanFilter::ApplyUpdate(const cv::Mat &innovation, const cv::Mat 
 
     const cv::Mat identity = cv::Mat::eye(STATE_SIZE, STATE_SIZE, CV_32F);
     const cv::Mat correction = identity - kalmanGain * measurementMatrix;
-    covariance_ = correction * covariance_ * correction.t() +
-                  kalmanGain * measurementCovariance * kalmanGain.t();
+    covariance_ = correction * covariance_ * correction.t() + kalmanGain * measurementCovariance * kalmanGain.t();
     covariance_ = 0.5f * (covariance_ + covariance_.t());
 }
