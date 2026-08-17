@@ -14,7 +14,9 @@
 #include <iostream>
 #include <mutex>
 #include <string>
+#include <termios.h>
 #include <thread>
+#include <unistd.h>
 
 namespace
 {
@@ -26,6 +28,58 @@ namespace
     constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 0.39f;
     constexpr float OPTICAL_VELOCITY_NOISE_STD_DEV_CM_S = 0.8f;
     constexpr float OPTICAL_LOW_PASS_ALPHA = 0.386f;
+
+    class TerminalInput
+    {
+    public:
+        ~TerminalInput()
+        {
+            Restore();
+        }
+
+        TerminalInput(const TerminalInput &) = delete;
+        TerminalInput &operator=(const TerminalInput &) = delete;
+
+        TerminalInput() = default;
+
+        bool Enable()
+        {
+            if (!isatty(STDIN_FILENO) || tcgetattr(STDIN_FILENO, &originalSettings_) != 0)
+            {
+                return false;
+            }
+
+            termios settings = originalSettings_;
+            settings.c_lflag &= static_cast<tcflag_t>(~(ICANON | ECHO));
+            settings.c_cc[VMIN] = 0;
+            settings.c_cc[VTIME] = 0;
+            if (tcsetattr(STDIN_FILENO, TCSANOW, &settings) != 0)
+            {
+                return false;
+            }
+
+            enabled_ = true;
+            return true;
+        }
+
+        bool ReadKey(char *key) const
+        {
+            return key != nullptr && ::read(STDIN_FILENO, key, 1) == 1;
+        }
+
+    private:
+        void Restore()
+        {
+            if (enabled_)
+            {
+                tcsetattr(STDIN_FILENO, TCSANOW, &originalSettings_);
+                enabled_ = false;
+            }
+        }
+
+        termios originalSettings_{};
+        bool enabled_ = false;
+    };
 
     void HandleSignal(int signal)
     {
@@ -144,6 +198,7 @@ namespace
         std::atomic<bool> running{true};
         std::atomic<bool> encoderVelocityReady{false};
         std::atomic<bool> settling{false};
+        std::atomic<float> encoderPositionCm{0.0f};
         std::atomic<float> encoderVelocityCmS{0.0f};
         std::atomic<float> encoderReadTimeMs{0.0f};
         std::atomic<std::uint64_t> encoderVersion{0};
@@ -168,6 +223,7 @@ namespace
         ExtendedKalmanFilter &filter;
         ThreadSharedState &shared;
         float initialYawDeg;
+        float initialEncoderPositionCm;
         float yawVariance;
         float yawRateVariance;
         float encoderVariance;
@@ -224,6 +280,7 @@ namespace
                     if (deltaTimeS > 0.0f)
                     {
                         const float velocityCmS = (currentPositionCm - previousPositionCm) / deltaTimeS;
+                        context.shared.encoderPositionCm.store(currentPositionCm, std::memory_order_relaxed);
                         context.shared.encoderVelocityCmS.store(velocityCmS, std::memory_order_relaxed);
                         context.shared.encoderVelocityReady.store(true, std::memory_order_release);
                         context.shared.encoderVersion.fetch_add(1, std::memory_order_release);
@@ -257,6 +314,8 @@ namespace
             OpticalLowPassState opticalLowPass;
             float opticalPoseXCm = 0.0f;
             float opticalPoseYCm = 0.0f;
+            float previousEncoderPositionCm = context.initialEncoderPositionCm;
+            float encoderTravelDistanceCm = 0.0f;
 
             while (context.shared.running.load(std::memory_order_acquire))
             {
@@ -280,10 +339,17 @@ namespace
                 const float relativeYawRad = DegreeToRadian(NormalizeAngleDeg(currentYawDeg - context.initialYawDeg));
                 const float yawRateRadS = DegreeToRadian(yawRateDegS);
                 const std::uint64_t encoderVersion = context.shared.encoderVersion.load(std::memory_order_acquire);
+                const float encoderPositionCm = context.shared.encoderPositionCm.load(std::memory_order_relaxed);
                 const float encoderVelocityCmS = context.shared.encoderVelocityCmS.load(std::memory_order_relaxed);
                 const bool encoderFresh = encoderVersion != lastEncoderVersion;
                 lastEncoderVersion = encoderVersion;
                 const bool encoderValid = context.shared.encoderVelocityReady.load(std::memory_order_acquire) && std::isfinite(encoderVelocityCmS) && encoderVelocityCmS > -100.0f && encoderVelocityCmS < 100.0f;
+
+                if (encoderFresh && std::isfinite(encoderPositionCm))
+                {
+                    encoderTravelDistanceCm += std::fabs(encoderPositionCm - previousEncoderPositionCm);
+                    previousEncoderPositionCm = encoderPositionCm;
+                }
 
                 context.filter.Predict(deltaTimeS);
                 context.filter.UpdateYaw(relativeYawRad, context.yawVariance);
@@ -294,7 +360,7 @@ namespace
                 }
 
                 const auto opticalReadStartTime = SteadyClock::now();
-                const PMW3901::Velocity opticalVelocity = context.opticalSensor.readVelocity(0.0f, yawRateDegS);
+                const PMW3901::Velocity opticalVelocity = context.opticalSensor.readVelocity(yawRateDegS);
                 const auto opticalReadEndTime = SteadyClock::now();
                 const float opticalReadTimeMs = std::chrono::duration<float, std::milli>(opticalReadEndTime - opticalReadStartTime).count();
                 const bool opticalValid = IsValidOpticalVelocity(opticalVelocity);
@@ -318,6 +384,7 @@ namespace
                     // << context.shared.encoderReadTimeMs.load(std::memory_order_relaxed)
                     // << ", bno=" << bnoReadTimeMs
                     // << ", optical=" << opticalReadTimeMs << ")"
+                    << " encoder_distance=" << encoderTravelDistanceCm
                     << " encoder=";
                 if (encoderValid)
                 {
@@ -341,7 +408,8 @@ namespace
 
                 std::cout << " of_pose=(" << opticalPoseXCm << ", " << opticalPoseYCm << ")"
                           << " ekf_pose=(" << context.filter.X() << ", " << context.filter.Y() << ", " << RadianToDegree(context.filter.Yaw()) << " deg)"
-                          << " ekf_v=(" << context.filter.VelocityX() << ", " << context.filter.VelocityY() << ")\n";
+                          << " ekf_v=(" << context.filter.VelocityX() << ", " << context.filter.VelocityY() << ")"
+                          << " rate=" << yawRateRadS << "\n";
                 std::this_thread::sleep_for(std::chrono::milliseconds(context.logIntervalMs));
             }
         }
@@ -434,8 +502,15 @@ int main(int argc, char **argv)
     }
 
     servo.SetPWMFreq(50);
-    servo.SetAngle(static_cast<int16_t>(servoAngleDeg));
+    servo.SetAngle(0);
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+
+    TerminalInput terminalInput;
+    if (!terminalInput.Enable())
+    {
+        std::cerr << "Cannot configure terminal keyboard input\n";
+        return 1;
+    }
 
     float previousEncoderPositionCm = 0.0f;
     if (!motor.GetPositionCm(&previousEncoderPositionCm))
@@ -453,7 +528,7 @@ int main(int argc, char **argv)
     }
 
     ExtendedKalmanFilter filter = MakeFilter();
-    (void)opticalSensor.readVelocity(0.0f, initialYawRateDegS);
+    (void)opticalSensor.readVelocity(initialYawRateDegS);
 
     const float yawVariance = DegreeToRadian(BNO_YAW_NOISE_STD_DEV_DEG) * DegreeToRadian(BNO_YAW_NOISE_STD_DEV_DEG);
     const float yawRateVariance = DegreeToRadian(BNO_YAW_RATE_NOISE_STD_DEV_DEG_S) * DegreeToRadian(BNO_YAW_RATE_NOISE_STD_DEV_DEG_S);
@@ -463,10 +538,10 @@ int main(int argc, char **argv)
     std::cout << std::fixed << std::setprecision(3)
               << "Initial motor position: " << previousEncoderPositionCm << " cm\n"
               << "Initial BNO yaw: " << initialYawDeg << " deg\n"
-              << "Run motor at " << motorSpeedCmS << " cm/s for "
-              << runTimeSeconds << " s\n";
+              << "Controls: W=forward, S=reverse, A=+" << std::abs(servoAngleDeg)
+              << " deg, D=-" << std::abs(servoAngleDeg) << " deg, Space=stop/center, Q=quit\n";
 
-    motor.SetSpeedCms(motorSpeedCmS);
+    motor.SetSpeedCms(0.0f);
 
     const auto startTime = std::chrono::steady_clock::now();
     const auto runDuration = std::chrono::duration<float>(runTimeSeconds);
@@ -485,6 +560,7 @@ int main(int argc, char **argv)
         filter,
         shared,
         initialYawDeg,
+        previousEncoderPositionCm,
         yawVariance,
         yawRateVariance,
         encoderVariance,
@@ -495,10 +571,56 @@ int main(int argc, char **argv)
     std::thread positionThread(RunPositionThread, positionContext);
     std::thread ekfThread(RunEkfThread, ekfContext);
 
+    const float commandedSpeedCmS = std::fabs(motorSpeedCmS);
+    const int16_t commandedServoAngleDeg = static_cast<int16_t>(std::abs(servoAngleDeg));
+
     while (!stopRequested &&
            shared.running.load(std::memory_order_acquire) &&
            std::chrono::steady_clock::now() - startTime < runDuration)
     {
+        char key = '\0';
+        while (!stopRequested && terminalInput.ReadKey(&key))
+        {
+            switch (key)
+            {
+            case 'w':
+            case 'W':
+            {
+                std::lock_guard<std::mutex> lock(shared.motorMutex);
+                motor.SetSpeedCms(commandedSpeedCmS);
+                break;
+            }
+            case 's':
+            case 'S':
+            {
+                std::lock_guard<std::mutex> lock(shared.motorMutex);
+                motor.SetSpeedCms(-commandedSpeedCmS);
+                break;
+            }
+            case 'a':
+            case 'A':
+                servo.SetAngle(commandedServoAngleDeg);
+                break;
+            case 'd':
+            case 'D':
+                servo.SetAngle(-commandedServoAngleDeg);
+                break;
+            case ' ':
+            {
+                std::lock_guard<std::mutex> lock(shared.motorMutex);
+                motor.SetSpeedCms(0.0f);
+                servo.SetAngle(0);
+                break;
+            }
+            case 'q':
+            case 'Q':
+                stopRequested = 1;
+                break;
+            default:
+                break;
+            }
+        }
+
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
 

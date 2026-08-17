@@ -206,7 +206,7 @@ int main(int argc, char **argv)
     PositionKalmanFilter kalman(KALMAN_ACCELERATION_NOISE_STD_DEV_CM_S2);
     kalman.Reset();
 
-    (void)opticalSensor.readVelocity(0.0f, 0.0f);
+    (void)opticalSensor.readVelocity(0.0f);
 
     std::cout << std::fixed << std::setprecision(3);
     std::cout << "Initial motor position: " << previousPositionCm << " cm\n";
@@ -278,7 +278,7 @@ int main(int argc, char **argv)
             if (encoderVelocityY < 100 && encoderVelocityY > -100)
                 kalman.UpdateVelocity(encoderVelocityX, encoderVelocityY, ENCODER_VELOCITY_NOISE_STD_DEV_CM_S);
 
-            const PMW3901::Velocity opticalVelocity = opticalSensor.readVelocity(-deltaYawDeg, yawRateDegS);
+            const PMW3901::Velocity opticalVelocity = opticalSensor.readVelocity(yawRateDegS);
             const bool opticalValid = IsValidOpticalVelocity(opticalVelocity);
 
             opticalDistanceX += opticalVelocity.vx_cm_s * deltaTimeS;
@@ -357,7 +357,7 @@ int main(int argc, char **argv)
             kalman.Predict(deltaTimeS);
             kalman.UpdateVelocity(encoderVelocityX, encoderVelocityY, ENCODER_VELOCITY_NOISE_STD_DEV_CM_S);
 
-            const PMW3901::Velocity opticalVelocity = opticalSensor.readVelocity(-finalDeltaYawDeg, finalYawRateDeg);
+            const PMW3901::Velocity opticalVelocity = opticalSensor.readVelocity(finalYawRateDeg);
             const bool opticalValid = IsValidOpticalVelocity(opticalVelocity);
 
             opticalDistanceX += opticalVelocity.vx_cm_s * deltaTimeS;
