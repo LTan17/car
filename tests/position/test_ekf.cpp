@@ -39,7 +39,7 @@ namespace
         const int absoluteAngleDeg = std::abs(steeringAngleDeg);
         if (absoluteAngleDeg <= 10)
         {
-            return {3.0f, 1.0f};
+            return {20.0f, 1.0f};
         }
         if (absoluteAngleDeg <= 20)
         {
@@ -411,8 +411,8 @@ namespace
                     // << context.shared.encoderReadTimeMs.load(std::memory_order_relaxed)
                     // << ", bno=" << bnoReadTimeMs
                     // << ", optical=" << opticalReadTimeMs << ")"
-                    << " encoder_distance=" << encoderTravelDistanceCm
-                    << " encoder_v=(" << encoderVelocityXCmS << ", " << encoderVelocityYCmS << ")"
+                    // << " encoder_distance=" << encoderTravelDistanceCm
+                    << " encoder_v=(" << encoderVelocityXCmS << ", " << encoderVelocityYCmS << ")";
                     //     << " encoder=";
                     // if (encoderValid)
                     // {
@@ -426,7 +426,7 @@ namespace
                     if (opticalValid){
                         std::cout
                         // << " of_raw=(" << opticalVelocity.vx_cm_s << ", " << opticalVelocity.vy_cm_s << ")"
-                        << " op_lpf=(" << opticalLowPass.velocityXCmS << ", " << opticalLowPass.velocityYCmS << ")"
+                        << " op_lpf=(" << opticalLowPass.velocityXCmS << ", " << opticalLowPass.velocityYCmS << ")";
                         // << " of_var=(" << opticalVariance.x << ", " << opticalVariance.y << ")";
                     } else
                 {
