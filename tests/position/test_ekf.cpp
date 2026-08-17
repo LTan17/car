@@ -26,7 +26,7 @@ namespace
     constexpr float BNO_YAW_NOISE_STD_DEV_DEG = 0.1f;
     constexpr float BNO_YAW_RATE_NOISE_STD_DEV_DEG_S = 0.1f;
     constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 0.39f;
-    constexpr float OPTICAL_VELOCITY_NOISE_STD_DEV_CM_S = 0.8f;
+    constexpr float OPTICAL_VELOCITY_NOISE_STD_DEV_CM_S = 1.3f;
     constexpr float OPTICAL_LOW_PASS_ALPHA = 0.386f;
 
     class TerminalInput
@@ -398,7 +398,7 @@ namespace
                 if (opticalValid)
                 {
                     std::cout
-                        << " of_raw=(" << opticalVelocity.vx_cm_s << ", " << opticalVelocity.vy_cm_s << ")"
+                        // << " of_raw=(" << opticalVelocity.vx_cm_s << ", " << opticalVelocity.vy_cm_s << ")"
                         << " op_lpf=(" << opticalLowPass.velocityXCmS << ", " << opticalLowPass.velocityYCmS << ")";
                 }
                 else
@@ -575,8 +575,7 @@ int main(int argc, char **argv)
     const int16_t commandedServoAngleDeg = static_cast<int16_t>(std::abs(servoAngleDeg));
 
     while (!stopRequested &&
-           shared.running.load(std::memory_order_acquire) &&
-           std::chrono::steady_clock::now() - startTime < runDuration)
+           shared.running.load(std::memory_order_acquire))
     {
         char key = '\0';
         while (!stopRequested && terminalInput.ReadKey(&key))
