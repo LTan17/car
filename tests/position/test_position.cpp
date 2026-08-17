@@ -24,7 +24,6 @@ namespace
     constexpr float KALMAN_ACCELERATION_NOISE_STD_DEV_CM_S2 = 25.0f;
     constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 0.5f;
     constexpr float OPTICAL_VELOCITY_NOISE_STD_DEV_CM_S = 1.148f;
-    
 
     void HandleSignal(int signal)
     {
@@ -220,7 +219,6 @@ int main(int argc, char **argv)
     auto lastTime = startTime;
     int result = 0;
 
-
     float opticalDistanceX = 0.0f;
     float opticalDistanceY = 0.0f;
 
@@ -266,10 +264,8 @@ int main(int argc, char **argv)
             const float sinAngle = std::sin(angleRad);
             const float cosAngle = std::cos(angleRad);
 
-            const SlipCompensation slip = slipMap.Lookup(motorSpeedCms, static_cast<float>(servoAngleDeg));
-
-            const float encoderVelocityX = velocityCmS * (slip.a * sinAngle + slip.b * cosAngle);
-            const float encoderVelocityY = velocityCmS * (slip.a * cosAngle - slip.b * sinAngle);
+            const float encoderVelocityX = velocityCmS * (sinAngle + cosAngle);
+            const float encoderVelocityY = velocityCmS * (cosAngle - sinAngle);
 
             odomDistanceX += encoderVelocityX * deltaTimeS;
             odomDistanceY += encoderVelocityY * deltaTimeS;
@@ -291,15 +287,15 @@ int main(int argc, char **argv)
 
             const float elapsedSeconds = std::chrono::duration<float>(elapsed).count();
 
-            std::cout << "t=" << elapsedSeconds; 
+            std::cout << "t=" << elapsedSeconds;
             std::cout << " encoder_v=(" << encoderVelocityX << ", " << encoderVelocityY << ")";
             //           << " distance = (" << opticalDistanceX << ", " << opticalDistanceY << ")\n";
             if (opticalValid)
             {
                 std::cout << " optical_sensor_v=(" << opticalVelocity.vx_cm_s
                           << ", " << opticalVelocity.vy_cm_s << ")\n";
-		continue;
-            }       
+                continue;
+            }
             else
             {
                 std::cout << " optical_v = invalid";
@@ -321,7 +317,7 @@ int main(int argc, char **argv)
 
     std::cout << "Stop motor\n";
     motor.SetSpeedCms(0.0f);
-    servo.SetAngle(0);      
+    servo.SetAngle(0);
 
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
 
@@ -378,26 +374,25 @@ int main(int argc, char **argv)
         std::cerr << "Cannot read final motor position\n";
     }
 
-
     servo.SetAngle(0);
 
     std::cout << "Final Kalman coordinate: x="
-            << kalman.X()
-            << " cm, y="
-            << kalman.Y()
-            << " cm\n";
+              << kalman.X()
+              << " cm, y="
+              << kalman.Y()
+              << " cm\n";
 
     std::cout << "distance: x = "
-            << odomDistanceX
-            << ", y = "
-            << odomDistanceY
-            << std::endl;
+              << odomDistanceX
+              << ", y = "
+              << odomDistanceY
+              << std::endl;
 
     std::cout << "PMW3901 sensor integrated distance: x="
-            << opticalDistanceX
-            << " cm, y="
-            << opticalDistanceY
-            << " cm\n";
+              << opticalDistanceX
+              << " cm, y="
+              << opticalDistanceY
+              << " cm\n";
 
     if (stopRequested)
     {
@@ -405,4 +400,4 @@ int main(int argc, char **argv)
     }
 
     return result;
-}  
+}

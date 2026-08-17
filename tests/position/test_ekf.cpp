@@ -26,6 +26,8 @@ namespace
     constexpr float BNO_YAW_NOISE_STD_DEV_DEG = 0.1f;
     constexpr float BNO_YAW_RATE_NOISE_STD_DEV_DEG_S = 0.1f;
     constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 0.39f;
+    constexpr float ENCODER_POSE_VARIANCE_X_CM2 = 0.8f;
+    constexpr float ENCODER_POSE_VARIANCE_Y_CM2 = 0.9f;
     constexpr float OPTICAL_LOW_PASS_ALPHA = 0.386f;
 
     struct OpticalVariance
@@ -210,6 +212,15 @@ namespace
                       measurementCovariance);
     }
 
+    void UpdateEncoderPose(ExtendedKalmanFilter &filter, float positionXCm, float positionYCm)
+    {
+        cv::Mat measurementMatrix = cv::Mat::zeros(2, ExtendedKalmanFilter::STATE_SIZE, CV_32F);
+        measurementMatrix.at<float>(0, ExtendedKalmanFilter::STATE_X) = 1.0f;
+        measurementMatrix.at<float>(1, ExtendedKalmanFilter::STATE_Y) = 1.0f;
+        const cv::Mat measurementCovariance = (cv::Mat_<float>(2, 2) << ENCODER_POSE_VARIANCE_X_CM2, 0.0f, 0.0f, ENCODER_POSE_VARIANCE_Y_CM2);
+        filter.Update((cv::Mat_<float>(2, 1) << positionXCm, positionYCm), measurementMatrix, measurementCovariance);
+    }
+
     using SteadyClock = std::chrono::steady_clock;
 
     struct ThreadSharedState
@@ -218,7 +229,6 @@ namespace
         std::atomic<bool> encoderVelocityReady{false};
         std::atomic<bool> settling{false};
         std::atomic<int> steeringAngleDeg{0};
-        std::atomic<float> encoderPositionCm{0.0f};
         std::atomic<float> encoderVelocityCmS{0.0f};
         std::atomic<float> encoderReadTimeMs{0.0f};
         std::atomic<std::uint64_t> encoderVersion{0};
@@ -243,7 +253,6 @@ namespace
         ExtendedKalmanFilter &filter;
         ThreadSharedState &shared;
         float initialYawDeg;
-        float initialEncoderPositionCm;
         float yawVariance;
         float yawRateVariance;
         float encoderVariance;
@@ -299,7 +308,6 @@ namespace
                     if (deltaTimeS > 0.0f)
                     {
                         const float velocityCmS = (currentPositionCm - previousPositionCm) / deltaTimeS;
-                        context.shared.encoderPositionCm.store(currentPositionCm, std::memory_order_relaxed);
                         context.shared.encoderVelocityCmS.store(velocityCmS, std::memory_order_relaxed);
                         context.shared.encoderVelocityReady.store(true, std::memory_order_release);
                         context.shared.encoderVersion.fetch_add(1, std::memory_order_release);
@@ -333,8 +341,6 @@ namespace
             OpticalLowPassState opticalLowPass;
             float opticalPoseXCm = 0.0f;
             float opticalPoseYCm = 0.0f;
-            float previousEncoderPositionCm = context.initialEncoderPositionCm;
-            float encoderTravelDistanceCm = 0.0f;
             float encoderPoseXCm = 0.0f;
             float encoderPoseYCm = 0.0f;
 
@@ -362,7 +368,6 @@ namespace
                 const float sinYaw = std::sin(relativeYawRad);
                 const float cosYaw = std::cos(relativeYawRad);
                 const std::uint64_t encoderVersion = context.shared.encoderVersion.load(std::memory_order_acquire);
-                const float encoderPositionCm = context.shared.encoderPositionCm.load(std::memory_order_relaxed);
                 const float encoderVelocityCmS = context.shared.encoderVelocityCmS.load(std::memory_order_relaxed);
                 const bool encoderFresh = encoderVersion != lastEncoderVersion;
                 lastEncoderVersion = encoderVersion;
@@ -371,13 +376,10 @@ namespace
                 const float encoderVelocityYCmS = encoderValid ? encoderVelocityCmS * cosYaw : 0.0f;
                 const OpticalVariance opticalVariance = LookupOpticalVariance(context.shared.steeringAngleDeg.load(std::memory_order_relaxed));
 
-                if (encoderFresh && std::isfinite(encoderPositionCm))
+                if (encoderValid)
                 {
-                    const float encoderDeltaCm = encoderPositionCm - previousEncoderPositionCm;
-                    encoderTravelDistanceCm += std::fabs(encoderDeltaCm);
-                    encoderPoseXCm += encoderDeltaCm * sinYaw;
-                    encoderPoseYCm += encoderDeltaCm * cosYaw;
-                    previousEncoderPositionCm = encoderPositionCm;
+                    encoderPoseXCm += encoderVelocityXCmS * deltaTimeS;
+                    encoderPoseYCm += encoderVelocityYCmS * deltaTimeS;
                 }
 
                 context.filter.Predict(deltaTimeS);
@@ -387,6 +389,10 @@ namespace
                 {
 		    continue;
                     //UpdateEncoder(context.filter, encoderVelocityCmS, context.encoderVariance);
+                }
+                if (encoderValid)
+                {
+                    UpdateEncoderPose(context.filter, encoderPoseXCm, encoderPoseYCm);
                 }
 
                 const auto opticalReadStartTime = SteadyClock::now();
@@ -412,7 +418,6 @@ namespace
                     // << context.shared.encoderReadTimeMs.load(std::memory_order_relaxed)
                     // << ", bno=" << bnoReadTimeMs
                     // << ", optical=" << opticalReadTimeMs << ")"
-                    // << " encoder_distance=" << encoderTravelDistanceCm
                     << " encoder_v=(" << encoderVelocityXCmS << ", " << encoderVelocityYCmS << ")";
                     //     << " encoder=";
                     // if (encoderValid)
@@ -588,7 +593,6 @@ int main(int argc, char **argv)
         filter,
         shared,
         initialYawDeg,
-        previousEncoderPositionCm,
         yawVariance,
         yawRateVariance,
         encoderVariance,
