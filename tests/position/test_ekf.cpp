@@ -385,7 +385,8 @@ namespace
                 UpdateYawRate(context.filter, yawRateRadS, context.yawRateVariance);
                 if (encoderValid && encoderFresh)
                 {
-                    UpdateEncoder(context.filter, encoderVelocityCmS, context.encoderVariance);
+		    continue;
+                    //UpdateEncoder(context.filter, encoderVelocityCmS, context.encoderVariance);
                 }
 
                 const auto opticalReadStartTime = SteadyClock::now();
