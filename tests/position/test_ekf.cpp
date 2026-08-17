@@ -231,11 +231,6 @@ namespace
 
                     previousPositionCm = currentPositionCm;
                     previousReadTime = readEndTime;
-                    ApplyOpticalLowPass(
-                        PMW3901::Velocity{
-                            .vx_cm_s = context.shared.encoderVelocityCmS.load(std::memory_order_acquire),
-                            .vy_cm_s = 0.0f},
-                        &opticalLowPass);
                 }
                 else
                 {
