@@ -284,7 +284,6 @@ PMW3901::Velocity PMW3901::readVelocity(float rate_deg)
         throw std::runtime_error("PMW3901 chưa được khởi tạo; hãy gọi initialize() trước");
     }
 
-    float heading_rad = degToRad(heading_deg);
     float rate_rad = degToRad(rate_deg);
 
     const auto sample_time = std::chrono::steady_clock::now();

@@ -14,7 +14,7 @@ int main()
         float distance_x = 0.0f, distance_y = 0.0f;
         while (true)
         {
-            const PMW3901::Velocity velocity = sensor.readVelocity(0.0f, 0.0f);
+            const PMW3901::Velocity velocity = sensor.readVelocity(0.0f);
             sensor.readDistance(&distance_x, &distance_y);
             std::cout
                 << "vx = " << velocity.vx_cm_s << " cm/s, "

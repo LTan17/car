@@ -101,6 +101,26 @@ void ExtendedKalmanFilter::Update(const cv::Mat &measurement, const cv::Mat &mea
     ApplyUpdate(measurement - measurementMatrix * state_, measurementMatrix, measurementCovariance);
 }
 
+void ExtendedKalmanFilter::UpdateYaw(float yawRad, float yawVariance)
+{
+    if (!std::isfinite(yawRad))
+    {
+        throw std::invalid_argument("yaw measurement must be finite");
+    }
+    if (!std::isfinite(yawVariance) || yawVariance <= 0.0f)
+    {
+        throw std::invalid_argument("yaw variance must be greater than 0");
+    }
+
+    cv::Mat measurementMatrix = cv::Mat::zeros(1, STATE_SIZE, CV_32F);
+    measurementMatrix.at<float>(0, STATE_YAW) = 1.0f;
+    const cv::Mat innovation = (cv::Mat_<float>(1, 1) << NormalizeAngle(yawRad - state_.at<float>(STATE_YAW)));
+    const cv::Mat measurementCovariance = (cv::Mat_<float>(1, 1) << yawVariance);
+
+    ApplyUpdate(innovation, measurementMatrix, measurementCovariance);
+    state_.at<float>(STATE_YAW) = NormalizeAngle(state_.at<float>(STATE_YAW));
+}
+
 const cv::Mat &ExtendedKalmanFilter::State() const
 {
     return state_;

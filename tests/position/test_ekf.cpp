@@ -231,11 +231,7 @@ namespace
 
                     previousPositionCm = currentPositionCm;
                     previousReadTime = readEndTime;
-                    ApplyOpticalLowPass(
-                        PMW3901::Velocity{
-                            .vx_cm_s = context.shared.encoderVelocityCmS.load(std::memory_order_acquire),
-                            .vy_cm_s = 0.0f},
-                        &opticalLowPass);
+
                 }
                 else
                 {
@@ -299,7 +295,7 @@ namespace
                 }
 
                 const auto opticalReadStartTime = SteadyClock::now();
-                const PMW3901::Velocity opticalVelocity = context.opticalSensor.readVelocity(0.0f, yawRateDegS);
+                const PMW3901::Velocity opticalVelocity = context.opticalSensor.readVelocity(yawRateDegS);
                 const auto opticalReadEndTime = SteadyClock::now();
                 const float opticalReadTimeMs = std::chrono::duration<float, std::milli>(opticalReadEndTime - opticalReadStartTime).count();
                 const bool opticalValid = IsValidOpticalVelocity(opticalVelocity);
@@ -346,7 +342,8 @@ namespace
 
                 std::cout << " of_pose=(" << opticalPoseXCm << ", " << opticalPoseYCm << ")"
                           << " ekf_pose=(" << context.filter.X() << ", " << context.filter.Y() << ", " << RadianToDegree(context.filter.Yaw()) << " deg)"
-                          << " ekf_v=(" << context.filter.VelocityX() << ", " << context.filter.VelocityY() << ")\n";
+                          << " ekf_v=(" << context.filter.VelocityX() << ", " << context.filter.VelocityY() << ")\n"
+			  << " rate=" << yawRateRadS;
                 std::this_thread::sleep_for(std::chrono::milliseconds(context.logIntervalMs));
             }
         }
@@ -458,7 +455,7 @@ int main(int argc, char **argv)
     }
 
     ExtendedKalmanFilter filter = MakeFilter();
-    (void)opticalSensor.readVelocity(0.0f, initialYawRateDegS);
+    (void)opticalSensor.readVelocity(initialYawRateDegS);
 
     const float yawVariance = DegreeToRadian(BNO_YAW_NOISE_STD_DEV_DEG) * DegreeToRadian(BNO_YAW_NOISE_STD_DEV_DEG);
     const float yawRateVariance = DegreeToRadian(BNO_YAW_RATE_NOISE_STD_DEV_DEG_S) * DegreeToRadian(BNO_YAW_RATE_NOISE_STD_DEV_DEG_S);
