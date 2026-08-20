@@ -96,9 +96,7 @@ namespace
 
     bool IsValidOpticalVelocity(const PMW3901::Velocity &velocity)
     {
-        return velocity.delta_time_s > 0.0 &&
-               velocity.motion_detected &&
-               !velocity.rejected_as_false_motion;
+        return velocity.delta_time_s > 0.0 && velocity.motion_detected && !velocity.rejected_as_false_motion;
     }
 
     void PrintUsage(const char *programName)
