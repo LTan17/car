@@ -32,6 +32,7 @@ namespace
     constexpr float OPTICAL_LOW_PASS_ALPHA = 0.386f;
     constexpr float UWB_POSITION_OFFSET_X_CM = 150.0f;
     constexpr float UWB_POSITION_OFFSET_Y_CM = 65.0f;
+    constexpr float UWB_POSITION_OFFSET_Z_CM = -200.0f;
     constexpr float UWB_FORWARD_FROM_REAR_AXLE_CM = 15.0f;
     constexpr float UWB_LEFT_FROM_REAR_AXLE_CM = 2.0f;
     constexpr float UWB_LOW_PASS_CUTOFF_HZ = 1.0f;
@@ -63,15 +64,15 @@ namespace
     {
         if (qualityFactor < 10)
         {
-            return 1.2f;
+            return 2.0f;
         }
         if (qualityFactor < 30)
         {
-            return 0.7f;
+            return 1.2f;
         }
-        if (qualityFactor < 60)
+        if (qualityFactor < 70)
         {
-            return 0.4f;
+            return 0.5f;
         }
         return 0.2f;
     }
@@ -258,6 +259,7 @@ namespace
     {
         float positionXCm = 0.0f;
         float positionYCm = 0.0f;
+        float positionZCm = 0.0f;
         float noise = 2.0f;
         int qualityFactor = 0;
         std::uint64_t version = 0;
@@ -321,6 +323,7 @@ namespace
         bool initialized = false;
         float positionXCm = 0.0f;
         float positionYCm = 0.0f;
+        float positionZCm = 0.0f;
         SteadyClock::time_point previousSampleTime{};
     };
 
@@ -338,12 +341,13 @@ namespace
         state->velocityYCmS = OPTICAL_LOW_PASS_ALPHA * measurement.vy_cm_s + (1.0f - OPTICAL_LOW_PASS_ALPHA) * state->velocityYCmS;
     }
 
-    void ApplyUwbLowPass(float positionXCm, float positionYCm, SteadyClock::time_point sampleTime, UwbLowPassState *state)
+    void ApplyUwbLowPass(float positionXCm, float positionYCm, float positionZCm, SteadyClock::time_point sampleTime, UwbLowPassState *state)
     {
         if (!state->initialized)
         {
             state->positionXCm = positionXCm;
             state->positionYCm = positionYCm;
+            state->positionZCm = positionZCm;
             state->previousSampleTime = sampleTime;
             state->initialized = true;
             return;
@@ -361,6 +365,7 @@ namespace
         const float alpha = deltaTimeS / (rcSeconds + deltaTimeS);
         state->positionXCm += alpha * (positionXCm - state->positionXCm);
         state->positionYCm += alpha * (positionYCm - state->positionYCm);
+        state->positionZCm += alpha * (positionZCm - state->positionZCm);
     }
 
     void RunPositionThread(PositionThreadContext context)
@@ -431,12 +436,14 @@ namespace
                     // Move the global UWB origin to the configured (0, 0).
                     const float positionXCm = static_cast<float>(rawPosition.x) * UWB_MILLIMETERS_TO_CENTIMETERS - UWB_POSITION_OFFSET_X_CM;
                     const float positionYCm = static_cast<float>(rawPosition.y) * UWB_MILLIMETERS_TO_CENTIMETERS - UWB_POSITION_OFFSET_Y_CM;
-                    if (std::isfinite(positionXCm) && std::isfinite(positionYCm))
+                    const float positionZCm = static_cast<float>(rawPosition.z) * UWB_MILLIMETERS_TO_CENTIMETERS - UWB_POSITION_OFFSET_Z_CM;
+                    if (std::isfinite(positionXCm) && std::isfinite(positionYCm) && std::isfinite(positionZCm))
                     {
-                        ApplyUwbLowPass(positionXCm, positionYCm, sampleTime, &lowPass);
+                        ApplyUwbLowPass(positionXCm, positionYCm, positionZCm, sampleTime, &lowPass);
                         std::lock_guard<std::mutex> lock(context.shared.uwbMutex);
                         context.shared.uwbMeasurement.positionXCm = lowPass.positionXCm;
                         context.shared.uwbMeasurement.positionYCm = lowPass.positionYCm;
+                        context.shared.uwbMeasurement.positionZCm = lowPass.positionZCm;
                         context.shared.uwbMeasurement.noise = LookupUwbPositionNoise(rawPosition.qf);
                         context.shared.uwbMeasurement.qualityFactor = rawPosition.qf;
                         ++context.shared.uwbMeasurement.version;
@@ -540,8 +547,14 @@ namespace
                     uwbRearAxleXCm = uwbMeasurement.positionXCm - UWB_FORWARD_FROM_REAR_AXLE_CM * sinYaw - UWB_LEFT_FROM_REAR_AXLE_CM * cosYaw;
                     uwbRearAxleYCm = uwbMeasurement.positionYCm - UWB_FORWARD_FROM_REAR_AXLE_CM * cosYaw + UWB_LEFT_FROM_REAR_AXLE_CM * sinYaw;
                     haveUwbRearAxlePosition = true;
-
-                    UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, uwbMeasurement.noise);
+                    if (uwbMeasurement.positionZCm > 50.0f && encoderValid && encoderVelocityCmS < 0.5f)
+                    {
+                        encoderPoseXCm = uwbRearAxleXCm;
+                        encoderPoseYCm = uwbRearAxleYCm;
+                        UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, 0.0f);
+                    }
+                    else
+                        UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, uwbMeasurement.noise);
                 }
                 if (encoderValid)
                 {
@@ -576,6 +589,7 @@ namespace
                 if (uwbMeasurement.version > 0)
                 {
                     std::cout << " uwb_lpf=(" << uwbMeasurement.positionXCm << ", " << uwbMeasurement.positionYCm
+                              << ", " << uwbMeasurement.positionZCm
                               << ", qf=" << uwbMeasurement.qualityFactor << ", noise=" << uwbMeasurement.noise << ")";
                 }
                 if (haveUwbRearAxlePosition)
