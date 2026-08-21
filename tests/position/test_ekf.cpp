@@ -32,6 +32,8 @@ namespace
     constexpr float OPTICAL_LOW_PASS_ALPHA = 0.386f;
     constexpr float UWB_POSITION_OFFSET_X_CM = 150.0f;
     constexpr float UWB_POSITION_OFFSET_Y_CM = 65.0f;
+    constexpr float UWB_FORWARD_FROM_REAR_AXLE_CM = 15.0f;
+    constexpr float UWB_LEFT_FROM_REAR_AXLE_CM = 2.0f;
     constexpr float UWB_LOW_PASS_CUTOFF_HZ = 1.0f;
     constexpr float UWB_MILLIMETERS_TO_CENTIMETERS = 0.1f;
     constexpr int UWB_READ_INTERVAL_MS = 120;
@@ -426,8 +428,9 @@ namespace
                 if (context.uwb.getPosition(rawPosition, std::chrono::milliseconds(UWB_READ_TIMEOUT_MS)))
                 {
                     const auto sampleTime = SteadyClock::now();
-                    const float positionXCm = static_cast<float>(rawPosition.x) * UWB_MILLIMETERS_TO_CENTIMETERS + UWB_POSITION_OFFSET_X_CM;
-                    const float positionYCm = static_cast<float>(rawPosition.y) * UWB_MILLIMETERS_TO_CENTIMETERS + UWB_POSITION_OFFSET_Y_CM;
+                    // Move the global UWB origin to the configured (0, 0).
+                    const float positionXCm = static_cast<float>(rawPosition.x) * UWB_MILLIMETERS_TO_CENTIMETERS - UWB_POSITION_OFFSET_X_CM;
+                    const float positionYCm = static_cast<float>(rawPosition.y) * UWB_MILLIMETERS_TO_CENTIMETERS - UWB_POSITION_OFFSET_Y_CM;
                     if (std::isfinite(positionXCm) && std::isfinite(positionYCm))
                     {
                         ApplyUwbLowPass(positionXCm, positionYCm, sampleTime, &lowPass);
@@ -467,6 +470,9 @@ namespace
             std::uint64_t lastEncoderVersion = 0;
             std::uint64_t lastUwbVersion = 0;
             UwbMeasurement uwbMeasurement;
+            float uwbRearAxleXCm = 0.0f;
+            float uwbRearAxleYCm = 0.0f;
+            bool haveUwbRearAxlePosition = false;
             OpticalLowPassState opticalLowPass;
             float opticalPoseXCm = 0.0f;
             float opticalPoseYCm = 0.0f;
@@ -529,7 +535,13 @@ namespace
                 UpdateYawRate(context.filter, yawRateRadS, context.yawRateVariance);
                 if (uwbFresh)
                 {
-                    UpdateUwbPosition(context.filter, uwbMeasurement.positionXCm, uwbMeasurement.positionYCm, uwbMeasurement.noise);
+                    // At yaw=0: +Y is forward and +X is left. The UWB is
+                    // mounted 15 cm forward and 2 cm left of the rear axle.
+                    uwbRearAxleXCm = uwbMeasurement.positionXCm - UWB_FORWARD_FROM_REAR_AXLE_CM * sinYaw - UWB_LEFT_FROM_REAR_AXLE_CM * cosYaw;
+                    uwbRearAxleYCm = uwbMeasurement.positionYCm - UWB_FORWARD_FROM_REAR_AXLE_CM * cosYaw + UWB_LEFT_FROM_REAR_AXLE_CM * sinYaw;
+                    haveUwbRearAxlePosition = true;
+
+                    UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, uwbMeasurement.noise);
                 }
                 if (encoderValid)
                 {
@@ -565,6 +577,10 @@ namespace
                 {
                     std::cout << " uwb_lpf=(" << uwbMeasurement.positionXCm << ", " << uwbMeasurement.positionYCm
                               << ", qf=" << uwbMeasurement.qualityFactor << ", noise=" << uwbMeasurement.noise << ")";
+                }
+                if (haveUwbRearAxlePosition)
+                {
+                    std::cout << " uwb_rear=(" << uwbRearAxleXCm << ", " << uwbRearAxleYCm << ")";
                 }
                 std::cout << '\n';
                 // std::cout << " rate=" << yawRateRadS << "\n";
