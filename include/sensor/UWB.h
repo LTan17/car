@@ -16,7 +16,7 @@ public:
         int qf{0};
     };
 
-    explicit UWB(std::string device = "/dev/ttyUSB0");
+    explicit UWB(std::string device = "/dev/ttyACM0");
     ~UWB();
 
     UWB(const UWB &) = delete;

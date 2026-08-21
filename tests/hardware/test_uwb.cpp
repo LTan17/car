@@ -27,11 +27,11 @@ namespace
             << "  " << programName
             << " [device] [interval_ms] [timeout_ms]\n\n"
             << "Defaults:\n"
-            << "  device      = /dev/ttyUSB0\n"
+            << "  device      = /dev/ttyACM0\n"
             << "  interval_ms = 100\n"
             << "  timeout_ms  = 500\n\n"
             << "Example:\n"
-            << "  " << programName << " /dev/ttyUSB0 100 500\n";
+            << "  " << programName << " /dev/ttyACM0 100 500\n";
     }
 } // namespace
 
@@ -43,7 +43,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    std::string device = "/dev/ttyUSB0";
+    std::string device = "/dev/ttyACM0";
     int intervalMs = 100;
     int timeoutMs = 500;
 

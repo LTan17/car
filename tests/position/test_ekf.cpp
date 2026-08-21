@@ -2,6 +2,7 @@
 #include "hardware/Servo.h"
 #include "position/ExtendedKalmanFilter.h"
 #include "sensor/BNO055.h"
+#include "sensor/UWB.h"
 #include "sensor/pmw3901.h"
 
 #include <atomic>
@@ -29,6 +30,12 @@ namespace
     constexpr float ENCODER_POSE_VARIANCE_X_CM2 = 0.8f;
     constexpr float ENCODER_POSE_VARIANCE_Y_CM2 = 0.9f;
     constexpr float OPTICAL_LOW_PASS_ALPHA = 0.386f;
+    constexpr float UWB_POSITION_OFFSET_X_CM = 0.0f;
+    constexpr float UWB_POSITION_OFFSET_Y_CM = 0.0f;
+    constexpr float UWB_LOW_PASS_CUTOFF_HZ = 1.0f;
+    constexpr float UWB_MILLIMETERS_TO_CENTIMETERS = 0.1f;
+    constexpr int UWB_READ_INTERVAL_MS = 120;
+    constexpr int UWB_READ_TIMEOUT_MS = 100;
 
     struct OpticalVariance
     {
@@ -45,9 +52,26 @@ namespace
         }
         if (absoluteAngleDeg <= 20)
         {
-            return {1.3f, 0.9f};
+            return {0.9f, 0.9f};
         }
         return {0.6f, 0.7f};
+    }
+
+    float LookupUwbPositionNoise(int qualityFactor)
+    {
+        if (qualityFactor < 30)
+        {
+            return 2.0f;
+        }
+        if (qualityFactor < 50)
+        {
+            return 1.2f;
+        }
+        if (qualityFactor < 80)
+        {
+            return 0.6f;
+        }
+        return 0.2f;
     }
 
     class TerminalInput
@@ -204,12 +228,8 @@ namespace
         cv::Mat measurementMatrix = cv::Mat::zeros(2, ExtendedKalmanFilter::STATE_SIZE, CV_32F);
         measurementMatrix.at<float>(0, ExtendedKalmanFilter::STATE_VELOCITY_X) = 1.0f;
         measurementMatrix.at<float>(1, ExtendedKalmanFilter::STATE_VELOCITY_Y) = 1.0f;
-        const cv::Mat measurementCovariance =
-            (cv::Mat_<float>(2, 2) << varianceX, 0.0f,
-             0.0f, varianceY);
-        filter.Update((cv::Mat_<float>(2, 1) << velocityXCmS, velocityYCmS),
-                      measurementMatrix,
-                      measurementCovariance);
+        const cv::Mat measurementCovariance = (cv::Mat_<float>(2, 2) << varianceX, 0.0f, 0.0f, varianceY);
+        filter.Update((cv::Mat_<float>(2, 1) << velocityXCmS, velocityYCmS), measurementMatrix, measurementCovariance);
     }
 
     void UpdateEncoderPose(ExtendedKalmanFilter &filter, float positionXCm, float positionYCm)
@@ -221,7 +241,25 @@ namespace
         filter.Update((cv::Mat_<float>(2, 1) << positionXCm, positionYCm), measurementMatrix, measurementCovariance);
     }
 
+    void UpdateUwbPosition(ExtendedKalmanFilter &filter, float positionXCm, float positionYCm, float noise)
+    {
+        cv::Mat measurementMatrix = cv::Mat::zeros(2, ExtendedKalmanFilter::STATE_SIZE, CV_32F);
+        measurementMatrix.at<float>(0, ExtendedKalmanFilter::STATE_X) = 1.0f;
+        measurementMatrix.at<float>(1, ExtendedKalmanFilter::STATE_Y) = 1.0f;
+        const cv::Mat measurementCovariance = (cv::Mat_<float>(2, 2) << noise, 0.0f, 0.0f, noise);
+        filter.Update((cv::Mat_<float>(2, 1) << positionXCm, positionYCm), measurementMatrix, measurementCovariance);
+    }
+
     using SteadyClock = std::chrono::steady_clock;
+
+    struct UwbMeasurement
+    {
+        float positionXCm = 0.0f;
+        float positionYCm = 0.0f;
+        float noise = 2.0f;
+        int qualityFactor = 0;
+        std::uint64_t version = 0;
+    };
 
     struct ThreadSharedState
     {
@@ -233,7 +271,10 @@ namespace
         std::atomic<float> encoderReadTimeMs{0.0f};
         std::atomic<std::uint64_t> encoderVersion{0};
         std::mutex motorMutex;
+        std::mutex uwbMutex;
+        UwbMeasurement uwbMeasurement;
         std::exception_ptr positionThreadException;
+        std::exception_ptr uwbThreadException;
         std::exception_ptr ekfThreadException;
     };
 
@@ -260,11 +301,25 @@ namespace
         int logIntervalMs;
     };
 
+    struct UwbThreadContext
+    {
+        UWB &uwb;
+        ThreadSharedState &shared;
+    };
+
     struct OpticalLowPassState
     {
         bool initialized = false;
         float velocityXCmS = 0.0f;
         float velocityYCmS = 0.0f;
+    };
+
+    struct UwbLowPassState
+    {
+        bool initialized = false;
+        float positionXCm = 0.0f;
+        float positionYCm = 0.0f;
+        SteadyClock::time_point previousSampleTime{};
     };
 
     void ApplyOpticalLowPass(const PMW3901::Velocity &measurement, OpticalLowPassState *state)
@@ -279,6 +334,31 @@ namespace
 
         state->velocityXCmS = OPTICAL_LOW_PASS_ALPHA * measurement.vx_cm_s + (1.0f - OPTICAL_LOW_PASS_ALPHA) * state->velocityXCmS;
         state->velocityYCmS = OPTICAL_LOW_PASS_ALPHA * measurement.vy_cm_s + (1.0f - OPTICAL_LOW_PASS_ALPHA) * state->velocityYCmS;
+    }
+
+    void ApplyUwbLowPass(float positionXCm, float positionYCm, SteadyClock::time_point sampleTime, UwbLowPassState *state)
+    {
+        if (!state->initialized)
+        {
+            state->positionXCm = positionXCm;
+            state->positionYCm = positionYCm;
+            state->previousSampleTime = sampleTime;
+            state->initialized = true;
+            return;
+        }
+
+        const float deltaTimeS = std::chrono::duration<float>(sampleTime - state->previousSampleTime).count();
+        state->previousSampleTime = sampleTime;
+
+        if (deltaTimeS <= 0.0f)
+        {
+            return;
+        }
+
+        const float rcSeconds = 1.0f / (2.0f * PI * UWB_LOW_PASS_CUTOFF_HZ);
+        const float alpha = deltaTimeS / (rcSeconds + deltaTimeS);
+        state->positionXCm += alpha * (positionXCm - state->positionXCm);
+        state->positionYCm += alpha * (positionYCm - state->positionYCm);
     }
 
     void RunPositionThread(PositionThreadContext context)
@@ -321,13 +401,60 @@ namespace
                     std::cerr << "Encoder position read failed\n";
                 }
 
-                std::this_thread::sleep_for(
-                    std::chrono::milliseconds(context.logIntervalMs));
+                std::this_thread::sleep_for(std::chrono::milliseconds(context.logIntervalMs));
             }
         }
         catch (...)
         {
             context.shared.positionThreadException = std::current_exception();
+            context.shared.running.store(false, std::memory_order_release);
+        }
+    }
+
+    void RunUwbThread(UwbThreadContext context)
+    {
+        try
+        {
+            UwbLowPassState lowPass;
+            auto nextReadTime = SteadyClock::now();
+
+            while (context.shared.running.load(std::memory_order_acquire))
+            {
+                nextReadTime += std::chrono::milliseconds(UWB_READ_INTERVAL_MS);
+
+                UWB::Position rawPosition;
+                if (context.uwb.getPosition(rawPosition, std::chrono::milliseconds(UWB_READ_TIMEOUT_MS)))
+                {
+                    const auto sampleTime = SteadyClock::now();
+                    const float positionXCm = static_cast<float>(rawPosition.x) * UWB_MILLIMETERS_TO_CENTIMETERS + UWB_POSITION_OFFSET_X_CM;
+                    const float positionYCm = static_cast<float>(rawPosition.y) * UWB_MILLIMETERS_TO_CENTIMETERS + UWB_POSITION_OFFSET_Y_CM;
+                    if (std::isfinite(positionXCm) && std::isfinite(positionYCm))
+                    {
+                        ApplyUwbLowPass(positionXCm, positionYCm, sampleTime, &lowPass);
+                        std::lock_guard<std::mutex> lock(context.shared.uwbMutex);
+                        context.shared.uwbMeasurement.positionXCm = lowPass.positionXCm;
+                        context.shared.uwbMeasurement.positionYCm = lowPass.positionYCm;
+                        context.shared.uwbMeasurement.noise = LookupUwbPositionNoise(rawPosition.qf);
+                        context.shared.uwbMeasurement.qualityFactor = rawPosition.qf;
+                        ++context.shared.uwbMeasurement.version;
+                    }
+                }
+                else
+                {
+                    std::cerr << "UWB position read failed: " << context.uwb.lastError() << '\n';
+                }
+
+                const auto now = SteadyClock::now();
+                if (nextReadTime < now)
+                {
+                    nextReadTime = now;
+                }
+                std::this_thread::sleep_until(nextReadTime);
+            }
+        }
+        catch (...)
+        {
+            context.shared.uwbThreadException = std::current_exception();
             context.shared.running.store(false, std::memory_order_release);
         }
     }
@@ -338,6 +465,8 @@ namespace
         {
             auto lastPredictTime = context.startTime;
             std::uint64_t lastEncoderVersion = 0;
+            std::uint64_t lastUwbVersion = 0;
+            UwbMeasurement uwbMeasurement;
             OpticalLowPassState opticalLowPass;
             float opticalPoseXCm = 0.0f;
             float opticalPoseYCm = 0.0f;
@@ -364,8 +493,8 @@ namespace
                 lastPredictTime = now;
 
                 const float relativeYawRad = DegreeToRadian(NormalizeAngleDeg(currentYawDeg - context.initialYawDeg));
-                std::cout << "initialYaw=" << context.initialYawDeg << " currentYaw=" << currentYawDeg;
-                std::cout << " Yaw=" << NormalizeAngleDeg(currentYawDeg - context.initialYawDeg) << std::endl;
+                // std::cout << "initialYaw=" << context.initialYawDeg << " currentYaw=" << currentYawDeg;
+                // std::cout << " Yaw=" << NormalizeAngleDeg(currentYawDeg - context.initialYawDeg) << std::endl;
                 const float yawRateRadS = DegreeToRadian(yawRateDegS);
                 const float sinYaw = std::sin(relativeYawRad);
                 const float cosYaw = std::cos(relativeYawRad);
@@ -378,6 +507,17 @@ namespace
                 const float encoderVelocityYCmS = encoderValid ? encoderVelocityCmS * cosYaw : 0.0f;
                 const OpticalVariance opticalVariance = LookupOpticalVariance(context.shared.steeringAngleDeg.load(std::memory_order_relaxed));
 
+                bool uwbFresh = false;
+                {
+                    std::lock_guard<std::mutex> lock(context.shared.uwbMutex);
+                    if (context.shared.uwbMeasurement.version != lastUwbVersion)
+                    {
+                        uwbMeasurement = context.shared.uwbMeasurement;
+                        lastUwbVersion = uwbMeasurement.version;
+                        uwbFresh = true;
+                    }
+                }
+
                 if (encoderValid)
                 {
                     encoderPoseXCm += encoderVelocityXCmS * deltaTimeS;
@@ -387,10 +527,18 @@ namespace
                 context.filter.Predict(deltaTimeS);
                 context.filter.UpdateYaw(relativeYawRad, context.yawVariance);
                 UpdateYawRate(context.filter, yawRateRadS, context.yawRateVariance);
+                if (uwbFresh)
+                {
+                    UpdateUwbPosition(
+                        context.filter,
+                        uwbMeasurement.positionXCm,
+                        uwbMeasurement.positionYCm,
+                        uwbMeasurement.noise);
+                }
                 if (encoderValid && encoderFresh)
                 {
-		            continue;
-                    //UpdateEncoder(context.filter, encoderVelocityCmS, context.encoderVariance);
+                    continue;
+                    // UpdateEncoder(context.filter, encoderVelocityCmS, context.encoderVariance);
                 }
                 if (encoderValid)
                 {
@@ -412,25 +560,23 @@ namespace
                     opticalPoseYCm += (-opticalLowPass.velocityXCmS * sinYaw + opticalLowPass.velocityYCmS * cosYaw) * opticalDeltaTimeS;
                 }
 
-                std::cout
-                    << (context.shared.settling.load(std::memory_order_acquire) ? "settling_" : "")
-                    << "t="
-                    << std::chrono::duration<float>(now - context.startTime).count()
-                    << " encoder_v=(" << encoderVelocityXCmS << ", " << encoderVelocityYCmS << ")";
-
-                    if (opticalValid){
-                        std::cout
-                        << " op_lpf=(" << opticalLowPass.velocityXCmS << ", " << opticalLowPass.velocityYCmS << ")";
-                    } else
+                std::cout << (context.shared.settling.load(std::memory_order_acquire) ? "settling_" : "") << "t=" << std::chrono::duration<float>(now - context.startTime).count();
+                std::cout << " encoder_v=(" << encoderVelocityXCmS << ", " << encoderVelocityYCmS << ")";
+                if (opticalValid)
                 {
-                    std::cout << "...";
+                    std::cout << " op_lpf=(" << opticalLowPass.velocityXCmS << ", " << opticalLowPass.velocityYCmS << ")";
                 }
-
                 std::cout << " ekf_v=(" << context.filter.VelocityX() << ", " << context.filter.VelocityY() << ")"
                           << " encoder_pose=(" << encoderPoseXCm << ", " << encoderPoseYCm << ")"
                           << " of_pose=(" << opticalPoseXCm << ", " << opticalPoseYCm << ")"
                           << " ekf_pose=(" << context.filter.X() << ", " << context.filter.Y() << ", " << RadianToDegree(context.filter.Yaw()) << " deg)";
-                std::cout << " rate=" << yawRateRadS << "\n";
+                if (uwbMeasurement.version > 0)
+                {
+                    std::cout << " uwb_lpf=(" << uwbMeasurement.positionXCm << ", " << uwbMeasurement.positionYCm
+                              << ", qf=" << uwbMeasurement.qualityFactor << ", noise=" << uwbMeasurement.noise << ")";
+                }
+                std::cout << '\n';
+                // std::cout << " rate=" << yawRateRadS << "\n";
                 std::this_thread::sleep_for(std::chrono::milliseconds(context.logIntervalMs));
             }
         }
@@ -511,6 +657,13 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    UWB uwb;
+    if (!uwb.initialize())
+    {
+        std::cerr << "UWB init failed: " << uwb.lastError() << '\n';
+        return 1;
+    }
+
     PMW3901 opticalSensor;
     try
     {
@@ -569,10 +722,12 @@ int main(int argc, char **argv)
 
     ThreadSharedState shared;
     const PositionThreadContext positionContext{motor, shared, previousEncoderPositionCm, startTime, logIntervalMs};
-    const EkfThreadContext ekfContext{bno, opticalSensor, filter, shared, initialYawDeg, yawVariance, 
+    const UwbThreadContext uwbContext{uwb, shared};
+    const EkfThreadContext ekfContext{bno, opticalSensor, filter, shared, initialYawDeg, yawVariance,
                                       yawRateVariance, encoderVariance, startTime, logIntervalMs};
 
     std::thread positionThread(RunPositionThread, positionContext);
+    std::thread uwbThread(RunUwbThread, uwbContext);
     std::thread ekfThread(RunEkfThread, ekfContext);
 
     const float commandedSpeedCmS = std::fabs(motorSpeedCmS);
@@ -641,6 +796,7 @@ int main(int argc, char **argv)
 
     shared.running.store(false, std::memory_order_release);
     positionThread.join();
+    uwbThread.join();
     ekfThread.join();
 
     try
@@ -648,6 +804,10 @@ int main(int argc, char **argv)
         if (shared.positionThreadException)
         {
             std::rethrow_exception(shared.positionThreadException);
+        }
+        if (shared.uwbThreadException)
+        {
+            std::rethrow_exception(shared.uwbThreadException);
         }
         if (shared.ekfThreadException)
         {
