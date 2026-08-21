@@ -267,6 +267,19 @@ test_oled/fast:
 .PHONY : test_oled/fast
 
 #=============================================================================
+# Target rules for targets named test_uwb
+
+# Build rule for target.
+test_uwb: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_uwb
+.PHONY : test_uwb
+
+# fast build rule for target.
+test_uwb/fast:
+	$(MAKE) -f tests/CMakeFiles/test_uwb.dir/build.make tests/CMakeFiles/test_uwb.dir/build
+.PHONY : test_uwb/fast
+
+#=============================================================================
 # Target rules for targets named test_pmw3901
 
 # Build rule for target.
@@ -404,6 +417,7 @@ help:
 	@echo "... test_lane_infer"
 	@echo "... test_sign_infer"
 	@echo "... test_oled"
+	@echo "... test_uwb"
 	@echo "... test_pmw3901"
 	@echo "... test_servo"
 	@echo "... test_camera"

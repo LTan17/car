@@ -43,7 +43,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    std::string device = "/dev/ttyUSB0";
+    std::string device = "/dev/ttyACM0";
     int intervalMs = 100;
     int timeoutMs = 500;
 
