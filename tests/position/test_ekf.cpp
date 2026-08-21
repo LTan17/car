@@ -30,8 +30,8 @@ namespace
     constexpr float ENCODER_POSE_VARIANCE_X_CM2 = 0.8f;
     constexpr float ENCODER_POSE_VARIANCE_Y_CM2 = 0.9f;
     constexpr float OPTICAL_LOW_PASS_ALPHA = 0.386f;
-    constexpr float UWB_POSITION_OFFSET_X_CM = 0.0f;
-    constexpr float UWB_POSITION_OFFSET_Y_CM = 0.0f;
+    constexpr float UWB_POSITION_OFFSET_X_CM = 150.0f;
+    constexpr float UWB_POSITION_OFFSET_Y_CM = 65.0f;
     constexpr float UWB_LOW_PASS_CUTOFF_HZ = 1.0f;
     constexpr float UWB_MILLIMETERS_TO_CENTIMETERS = 0.1f;
     constexpr int UWB_READ_INTERVAL_MS = 120;
@@ -59,15 +59,15 @@ namespace
 
     float LookupUwbPositionNoise(int qualityFactor)
     {
-        if (qualityFactor < 30)
+        if (qualityFactor < 10)
         {
             return 2.0f;
         }
-        if (qualityFactor < 50)
+        if (qualityFactor < 30)
         {
             return 1.2f;
         }
-        if (qualityFactor < 80)
+        if (qualityFactor < 60)
         {
             return 0.6f;
         }
