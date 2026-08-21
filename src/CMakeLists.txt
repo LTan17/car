@@ -12,6 +12,7 @@ add_library(hardware STATIC
 add_library(sensor STATIC
     sensor/BNO055.cpp
     sensor/pmw3901.cpp
+    sensor/UWB.cpp
 )
 
 add_library(perception STATIC

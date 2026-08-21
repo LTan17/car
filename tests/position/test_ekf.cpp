@@ -41,13 +41,13 @@ namespace
         const int absoluteAngleDeg = std::abs(steeringAngleDeg);
         if (absoluteAngleDeg <= 10)
         {
-            return {20.0f, 1.0f};
+            return {1.8f, 1.0f};
         }
         if (absoluteAngleDeg <= 20)
         {
-            return {1.5f, 0.9f};
+            return {1.3f, 0.9f};
         }
-        return {0.7f, 0.7f};
+        return {0.6f, 0.7f};
     }
 
     class TerminalInput
@@ -364,6 +364,8 @@ namespace
                 lastPredictTime = now;
 
                 const float relativeYawRad = DegreeToRadian(NormalizeAngleDeg(currentYawDeg - context.initialYawDeg));
+                std::cout << "initialYaw=" << context.initialYawDeg << " currentYaw=" << currentYawDeg;
+                std::cout << " Yaw=" << NormalizeAngleDeg(currentYawDeg - context.initialYawDeg) << std::endl;
                 const float yawRateRadS = DegreeToRadian(yawRateDegS);
                 const float sinYaw = std::sin(relativeYawRad);
                 const float cosYaw = std::cos(relativeYawRad);
@@ -387,7 +389,8 @@ namespace
                 UpdateYawRate(context.filter, yawRateRadS, context.yawRateVariance);
                 if (encoderValid && encoderFresh)
                 {
-                    UpdateEncoder(context.filter, encoderVelocityCmS, context.encoderVariance);
+		            continue;
+                    //UpdateEncoder(context.filter, encoderVelocityCmS, context.encoderVariance);
                 }
                 if (encoderValid)
                 {
@@ -413,26 +416,11 @@ namespace
                     << (context.shared.settling.load(std::memory_order_acquire) ? "settling_" : "")
                     << "t="
                     << std::chrono::duration<float>(now - context.startTime).count()
-                    // << " sensor_read_ms=(encoder="
-                    // << context.shared.encoderReadTimeMs.load(std::memory_order_relaxed)
-                    // << ", bno=" << bnoReadTimeMs
-                    // << ", optical=" << opticalReadTimeMs << ")"
                     << " encoder_v=(" << encoderVelocityXCmS << ", " << encoderVelocityYCmS << ")";
-                    //     << " encoder=";
-                    // if (encoderValid)
-                    // {
-                    //     std::cout << encoderVelocityCmS;
-                    // }
-                    // else
-                    // {
-                    //     std::cout << "...";
-                    // }
 
                     if (opticalValid){
                         std::cout
-                        // << " of_raw=(" << opticalVelocity.vx_cm_s << ", " << opticalVelocity.vy_cm_s << ")"
                         << " op_lpf=(" << opticalLowPass.velocityXCmS << ", " << opticalLowPass.velocityYCmS << ")";
-                        // << " of_var=(" << opticalVariance.x << ", " << opticalVariance.y << ")";
                     } else
                 {
                     std::cout << "...";
@@ -441,8 +429,8 @@ namespace
                 std::cout << " ekf_v=(" << context.filter.VelocityX() << ", " << context.filter.VelocityY() << ")"
                           << " encoder_pose=(" << encoderPoseXCm << ", " << encoderPoseYCm << ")"
                           << " of_pose=(" << opticalPoseXCm << ", " << opticalPoseYCm << ")"
-                          << " ekf_pose=(" << context.filter.X() << ", " << context.filter.Y() << ", " << RadianToDegree(context.filter.Yaw()) << " deg)"
-                          << " rate=" << yawRateRadS << "\n";
+                          << " ekf_pose=(" << context.filter.X() << ", " << context.filter.Y() << ", " << RadianToDegree(context.filter.Yaw()) << " deg)";
+                std::cout << " rate=" << yawRateRadS << "\n";
                 std::this_thread::sleep_for(std::chrono::milliseconds(context.logIntervalMs));
             }
         }
@@ -580,23 +568,9 @@ int main(int argc, char **argv)
     int result = 0;
 
     ThreadSharedState shared;
-    const PositionThreadContext positionContext{
-        motor,
-        shared,
-        previousEncoderPositionCm,
-        startTime,
-        logIntervalMs};
-    const EkfThreadContext ekfContext{
-        bno,
-        opticalSensor,
-        filter,
-        shared,
-        initialYawDeg,
-        yawVariance,
-        yawRateVariance,
-        encoderVariance,
-        startTime,
-        logIntervalMs};
+    const PositionThreadContext positionContext{motor, shared, previousEncoderPositionCm, startTime, logIntervalMs};
+    const EkfThreadContext ekfContext{bno, opticalSensor, filter, shared, initialYawDeg, yawVariance, 
+                                      yawRateVariance, encoderVariance, startTime, logIntervalMs};
 
     std::thread positionThread(RunPositionThread, positionContext);
     std::thread ekfThread(RunEkfThread, ekfContext);

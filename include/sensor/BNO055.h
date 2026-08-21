@@ -125,7 +125,7 @@ private:
     {
         Config = 0x00,
         Ndof = 0x0C,
-        Imu = 0x09
+        Imu = 0x08
     };
 
     static constexpr std::uint8_t kAddressA = 0x28;

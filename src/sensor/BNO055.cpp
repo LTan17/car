@@ -271,7 +271,7 @@ bool BNO055::configure()
         return false;
     }
 
-    if (!setMode(OperationMode::Ndof))
+    if (!setMode(OperationMode::Imu))
     {
         return false;
     }
