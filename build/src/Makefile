@@ -674,6 +674,33 @@ sensor/BNO055.cpp.s:
 	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/BNO055.cpp.s
 .PHONY : sensor/BNO055.cpp.s
 
+sensor/UWB.o: sensor/UWB.cpp.o
+
+.PHONY : sensor/UWB.o
+
+# target to build an object file
+sensor/UWB.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/UWB.cpp.o
+.PHONY : sensor/UWB.cpp.o
+
+sensor/UWB.i: sensor/UWB.cpp.i
+
+.PHONY : sensor/UWB.i
+
+# target to preprocess a source file
+sensor/UWB.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/UWB.cpp.i
+.PHONY : sensor/UWB.cpp.i
+
+sensor/UWB.s: sensor/UWB.cpp.s
+
+.PHONY : sensor/UWB.s
+
+# target to generate assembly for a file
+sensor/UWB.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/UWB.cpp.s
+.PHONY : sensor/UWB.cpp.s
+
 sensor/pmw3901.o: sensor/pmw3901.cpp.o
 
 .PHONY : sensor/pmw3901.o
@@ -767,6 +794,9 @@ help:
 	@echo "... sensor/BNO055.o"
 	@echo "... sensor/BNO055.i"
 	@echo "... sensor/BNO055.s"
+	@echo "... sensor/UWB.o"
+	@echo "... sensor/UWB.i"
+	@echo "... sensor/UWB.s"
 	@echo "... sensor/pmw3901.o"
 	@echo "... sensor/pmw3901.i"
 	@echo "... sensor/pmw3901.s"
