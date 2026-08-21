@@ -529,16 +529,7 @@ namespace
                 UpdateYawRate(context.filter, yawRateRadS, context.yawRateVariance);
                 if (uwbFresh)
                 {
-                    UpdateUwbPosition(
-                        context.filter,
-                        uwbMeasurement.positionXCm,
-                        uwbMeasurement.positionYCm,
-                        uwbMeasurement.noise);
-                }
-                if (encoderValid && encoderFresh)
-                {
-                    continue;
-                    // UpdateEncoder(context.filter, encoderVelocityCmS, context.encoderVariance);
+                    UpdateUwbPosition(context.filter, uwbMeasurement.positionXCm, uwbMeasurement.positionYCm, uwbMeasurement.noise);
                 }
                 if (encoderValid)
                 {
