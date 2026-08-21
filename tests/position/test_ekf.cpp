@@ -63,15 +63,15 @@ namespace
     {
         if (qualityFactor < 10)
         {
-            return 2.0f;
+            return 1.2f;
         }
         if (qualityFactor < 30)
         {
-            return 1.2f;
+            return 0.7f;
         }
         if (qualityFactor < 60)
         {
-            return 0.6f;
+            return 0.4f;
         }
         return 0.2f;
     }
