@@ -33,8 +33,8 @@ namespace
     constexpr float UWB_POSITION_OFFSET_X_CM = 150.0f;
     constexpr float UWB_POSITION_OFFSET_Y_CM = 70.0f;
     constexpr float UWB_POSITION_OFFSET_Z_CM = 190.0f;
-    constexpr float UWB_FORWARD_FROM_REAR_AXLE_CM = 15.0f;
-    constexpr float UWB_LEFT_FROM_REAR_AXLE_CM = 2.0f;
+    constexpr float UWB_FORWARD_FROM_REAR_AXLE_CM = 0.0f;
+    constexpr float UWB_LEFT_FROM_REAR_AXLE_CM = 0.0f;
     constexpr float UWB_LOW_PASS_CUTOFF_HZ = 1.0f;
     constexpr float UWB_MILLIMETERS_TO_CENTIMETERS = 0.1f;
     constexpr int UWB_READ_INTERVAL_MS = 120;
@@ -551,10 +551,11 @@ namespace
                     {
                         encoderPoseXCm = uwbRearAxleXCm;
                         encoderPoseYCm = uwbRearAxleYCm;
-                        UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, 0.01f);
+                        //UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, 0.01f);
                     }
                     else
-                        UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, uwbMeasurement.noise);
+                        
+			UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, uwbMeasurement.noise);
                 }
                 if (encoderValid)
                 {
@@ -682,7 +683,7 @@ int main(int argc, char **argv)
     if (!uwb.initialize())
     {
         std::cerr << "UWB init failed: " << uwb.lastError() << '\n';
-        return 1;
+        // return 1;
     }
 
     PMW3901 opticalSensor;

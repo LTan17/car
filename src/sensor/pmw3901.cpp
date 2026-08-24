@@ -28,11 +28,11 @@ namespace
     constexpr uint8_t REG_INVERSE_PRODUCT_ID = 0x5F;
 
     constexpr uint8_t EXPECTED_PRODUCT_ID = 0x49;
-    constexpr float VELOCITY_SCALE_K = 1.0f / 500.0f;
+    constexpr float VELOCITY_SCALE_K = 1.0f / 550.0f;
     constexpr std::size_t MOTION_BURST_LENGTH = 12U;
     constexpr float PI = 3.14159265358979323846f;
     constexpr float DEFAULT_ANGLE = PI;
-    constexpr float OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM = 9.0f;
+    constexpr float OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM = 0.0f;
 
     struct RegisterValue
     {
