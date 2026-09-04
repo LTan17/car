@@ -13,13 +13,13 @@
 
 namespace
 {
-std::string errnoMessage(const std::string &action)
-{
-    const int error = errno;
-    std::ostringstream message;
-    message << action << ": " << std::strerror(error);
-    return message.str();
-}
+    std::string errnoMessage(const std::string &action)
+    {
+        const int error = errno;
+        std::ostringstream message;
+        message << action << ": " << std::strerror(error);
+        return message.str();
+    }
 } // namespace
 
 UWB::UWB(std::string device)
@@ -68,6 +68,15 @@ bool UWB::initialize()
     if (::tcdrain(fd_) != 0)
     {
         setError(errnoMessage("Cannot drain " + device_));
+        closeUnlocked();
+        return false;
+    }
+
+    // Discard the shell prompt/response produced by "\r\r" so the first
+    // position request starts with an empty receive buffer.
+    if (::tcflush(fd_, TCIFLUSH) != 0)
+    {
+        setError(errnoMessage("Cannot flush UWB receive buffer after initialization"));
         closeUnlocked();
         return false;
     }
@@ -130,8 +139,7 @@ bool UWB::getPosition(Position &position, std::chrono::milliseconds timeout)
 
     while (std::chrono::steady_clock::now() < deadline)
     {
-        const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
-            deadline - std::chrono::steady_clock::now());
+        const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
         const int waitMs = static_cast<int>(remaining.count() > 0 ? remaining.count() : 1);
 
         pollfd descriptor{};
@@ -191,12 +199,7 @@ bool UWB::getPosition(Position &position, std::chrono::milliseconds timeout)
     return false;
 }
 
-bool UWB::getPosition(
-    double &x,
-    double &y,
-    double &z,
-    int &qf,
-    std::chrono::milliseconds timeout)
+bool UWB::getPosition(double &x, double &y, double &z, int &qf, std::chrono::milliseconds timeout)
 {
     Position position;
     if (!getPosition(position, timeout))
