@@ -27,8 +27,8 @@ namespace
     constexpr float BNO_YAW_NOISE_STD_DEV_DEG = 0.1f;
     constexpr float BNO_YAW_RATE_NOISE_STD_DEV_DEG_S = 0.1f;
     constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 0.39f;
-    constexpr float ENCODER_POSE_VARIANCE_X_CM2 = 0.8f;
-    constexpr float ENCODER_POSE_VARIANCE_Y_CM2 = 0.9f;
+    constexpr float ENCODER_POSE_VARIANCE_X_CM2 = 0.6f;
+    constexpr float ENCODER_POSE_VARIANCE_Y_CM2 = 0.6f;
     constexpr float OPTICAL_LOW_PASS_ALPHA = 0.386f;
     constexpr float UWB_POSITION_OFFSET_X_CM = 150.0f;
     constexpr float UWB_POSITION_OFFSET_Y_CM = 65.0f;
