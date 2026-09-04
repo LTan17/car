@@ -31,10 +31,10 @@ namespace
     constexpr float ENCODER_POSE_VARIANCE_Y_CM2 = 0.6f;
     constexpr float OPTICAL_LOW_PASS_ALPHA = 0.386f;
     constexpr float UWB_POSITION_OFFSET_X_CM = 150.0f;
-    constexpr float UWB_POSITION_OFFSET_Y_CM = 65.0f;
-    constexpr float UWB_POSITION_OFFSET_Z_CM = -200.0f;
-    constexpr float UWB_FORWARD_FROM_REAR_AXLE_CM = 15.0f;
-    constexpr float UWB_LEFT_FROM_REAR_AXLE_CM = 2.0f;
+    constexpr float UWB_POSITION_OFFSET_Y_CM = 70.0f;
+    constexpr float UWB_POSITION_OFFSET_Z_CM = 190.0f;
+    constexpr float UWB_FORWARD_FROM_REAR_AXLE_CM = 0.0f;
+    constexpr float UWB_LEFT_FROM_REAR_AXLE_CM = 0.0f;
     constexpr float UWB_LOW_PASS_CUTOFF_HZ = 1.0f;
     constexpr float UWB_MILLIMETERS_TO_CENTIMETERS = 0.1f;
     constexpr int UWB_READ_INTERVAL_MS = 120;
@@ -62,19 +62,19 @@ namespace
 
     float LookupUwbPositionNoise(int qualityFactor)
     {
-        if (qualityFactor < 10)
+        if (qualityFactor < 20)
         {
             return 2.0f;
         }
-        if (qualityFactor < 30)
+        if (qualityFactor < 50)
         {
             return 1.2f;
         }
         if (qualityFactor < 70)
         {
-            return 0.5f;
+            return 0.7f;
         }
-        return 0.2f;
+        return 0.3f;
     }
 
     class TerminalInput
@@ -436,7 +436,7 @@ namespace
                     // Move the global UWB origin to the configured (0, 0).
                     const float positionXCm = static_cast<float>(rawPosition.x) * UWB_MILLIMETERS_TO_CENTIMETERS - UWB_POSITION_OFFSET_X_CM;
                     const float positionYCm = static_cast<float>(rawPosition.y) * UWB_MILLIMETERS_TO_CENTIMETERS - UWB_POSITION_OFFSET_Y_CM;
-                    const float positionZCm = static_cast<float>(rawPosition.z) * UWB_MILLIMETERS_TO_CENTIMETERS - UWB_POSITION_OFFSET_Z_CM;
+                    const float positionZCm = -static_cast<float>(rawPosition.z) * UWB_MILLIMETERS_TO_CENTIMETERS + UWB_POSITION_OFFSET_Z_CM;
                     if (std::isfinite(positionXCm) && std::isfinite(positionYCm) && std::isfinite(positionZCm))
                     {
                         ApplyUwbLowPass(positionXCm, positionYCm, positionZCm, sampleTime, &lowPass);
@@ -522,7 +522,7 @@ namespace
 
                 bool uwbFresh = false;
                 {
-                    std::lock_guard<std::mutex> lock(context.shared.uwbMutex);
+        UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, uwbMeasurement.noise);            std::lock_guard<std::mutex> lock(context.shared.uwbMutex);
                     if (context.shared.uwbMeasurement.version != lastUwbVersion)
                     {
                         uwbMeasurement = context.shared.uwbMeasurement;
@@ -551,10 +551,11 @@ namespace
                     {
                         encoderPoseXCm = uwbRearAxleXCm;
                         encoderPoseYCm = uwbRearAxleYCm;
-                        UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, 0.0f);
+                        //UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, 0.01f);
                     }
                     else
-                        UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, uwbMeasurement.noise);
+                        
+			UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, uwbMeasurement.noise);
                 }
                 if (encoderValid)
                 {
@@ -682,7 +683,7 @@ int main(int argc, char **argv)
     if (!uwb.initialize())
     {
         std::cerr << "UWB init failed: " << uwb.lastError() << '\n';
-        return 1;
+        // return 1;
     }
 
     PMW3901 opticalSensor;
