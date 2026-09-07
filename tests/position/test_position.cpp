@@ -114,11 +114,18 @@ namespace
             {
                 float currentPositionCm = 0.0f;
                 bool readOk = false;
+                SteadyClock::time_point readStart;
+                SteadyClock::time_point readTime;
                 {
                     std::lock_guard<std::mutex> lock(gSharedState.motorMutex);
+                    readStart = SteadyClock::now();
                     readOk = motor.GetPositionCm(&currentPositionCm);
+                    readTime = SteadyClock::now();
                 }
-                const auto readTime = SteadyClock::now();
+                const double readDurationMs =
+                    std::chrono::duration<double, std::milli>(readTime - readStart).count();
+                std::cout << ("[GetPositionCm] duration=" + std::to_string(readDurationMs) +
+                              " ms status=" + (readOk ? "OK\n" : "FAIL\n"));
 
                 if (!readOk || !std::isfinite(currentPositionCm))
                 {
@@ -336,12 +343,18 @@ int main(int argc, char **argv)
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
 
     float initialEncoderPositionCm = 0.0f;
-    if (!motor.GetPositionCm(&initialEncoderPositionCm))
+    const auto initialReadStart = SteadyClock::now();
+    const bool initialReadOk = motor.GetPositionCm(&initialEncoderPositionCm);
+    const auto initialEncoderReadTime = SteadyClock::now();
+    const double initialReadDurationMs =
+        std::chrono::duration<double, std::milli>(initialEncoderReadTime - initialReadStart).count();
+    std::cout << "[GetPositionCm initial] duration=" << initialReadDurationMs
+              << " ms status=" << (initialReadOk ? "OK" : "FAIL") << '\n';
+    if (!initialReadOk)
     {
         std::cerr << "Cannot read initial motor position\n";
         return 1;
     }
-    const auto initialEncoderReadTime = SteadyClock::now();
 
     float initialYawDeg = 0.0f;
     if (!ReadBnoHeading(bno, &initialYawDeg))
