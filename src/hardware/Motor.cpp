@@ -211,7 +211,7 @@ bool Motor::GetStatus(char *buffer, std::size_t bufferSize)
     char rawBuffer[512];
     std::size_t totalBytes = 0;
 
-    constexpr int idleTimeoutMs = 10;
+    constexpr int idleTimeoutMs = 20;
     while (totalBytes < sizeof(rawBuffer) - 1)
     {
         pollfd uart{_device, POLLIN, 0};
