@@ -121,7 +121,8 @@ int main(int argc, char **argv)
             }
             const auto sampleTime = readStart + (readEnd - readStart) / 2;
             const double sampleCount = (static_cast<double>(countBefore) +
-                                        static_cast<double>(countAfter)) / 2.0;
+                                        static_cast<double>(countAfter)) /
+                                       2.0;
             const double gpioPositionCm = sampleCount * wheelCircumferenceCm / countsPerWheelTurn;
             const double readMs = std::chrono::duration<double, std::milli>(readEnd - readStart).count();
             std::cout << "Count: " << countAfter << " GPIO position: " << gpioPositionCm << " cm";
@@ -137,15 +138,13 @@ int main(int argc, char **argv)
                 if (havePreviousSample && seconds > 0.0)
                 {
                     const double gpioSpeedCms = (sampleCount - previousCount) *
-                        wheelCircumferenceCm / (countsPerWheelTurn * seconds);
+                                                wheelCircumferenceCm / (countsPerWheelTurn * seconds);
                     const double driverSpeedCms = (motorPositionCm - previousMotorPositionCm) / seconds;
                     const double differenceCms = gpioSpeedCms - driverSpeedCms;
                     const double toleranceCms = std::max(absoluteToleranceCms,
-                        relativeTolerance * std::fabs(driverSpeedCms));
+                                                         relativeTolerance * std::fabs(driverSpeedCms));
                     std::cout << " GPIO speed: " << gpioSpeedCms
                               << " Driver speed: " << driverSpeedCms
-                              << " Delta(GPIO-driver): " << differenceCms << " cm/s"
-                              << " Compare: " << (std::fabs(differenceCms) <= toleranceCms ? "MATCH" : "DIFFER")
                               << " dt: " << seconds << " s";
                 }
                 else
