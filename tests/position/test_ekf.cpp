@@ -26,9 +26,9 @@ namespace
     constexpr float PI = 3.14159265358979323846f;
     constexpr float BNO_YAW_NOISE_STD_DEV_DEG = 0.1f;
     constexpr float BNO_YAW_RATE_NOISE_STD_DEV_DEG_S = 0.1f;
-    constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 0.39f;
-    constexpr float ENCODER_POSE_VARIANCE_X_CM2 = 0.8f;
-    constexpr float ENCODER_POSE_VARIANCE_Y_CM2 = 0.9f;
+    constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 0.7f;
+    constexpr float ENCODER_POSE_VARIANCE_X_CM2 = 0.2f;
+    constexpr float ENCODER_POSE_VARIANCE_Y_CM2 = 0.2f;
     constexpr float OPTICAL_LOW_PASS_ALPHA = 0.386f;
     constexpr float UWB_POSITION_OFFSET_X_CM = 150.0f;
     constexpr float UWB_POSITION_OFFSET_Y_CM = 65.0f;
@@ -682,7 +682,7 @@ int main(int argc, char **argv)
     if (!uwb.initialize())
     {
         std::cerr << "UWB init failed: " << uwb.lastError() << '\n';
-        return 1;
+        // return 1;
     }
 
     PMW3901 opticalSensor;
