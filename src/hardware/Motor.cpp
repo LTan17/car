@@ -211,9 +211,30 @@ bool Motor::GetStatus(char *buffer, std::size_t bufferSize)
     char rawBuffer[512];
     std::size_t totalBytes = 0;
 
-    // Đọc toàn bộ dữ liệu trả về cho đến khi timeout.
+    constexpr int idleTimeoutMs = 10;
     while (totalBytes < sizeof(rawBuffer) - 1)
     {
+        pollfd uart{_device, POLLIN, 0};
+        const int ready = ::poll(&uart, 1, idleTimeoutMs);
+        if (ready == 0)
+        {
+            break;
+        }
+        if (ready < 0)
+        {
+            if (errno == EINTR)
+                continue;
+            common::Logger::Error("Motor", "uart_poll", std::strerror(errno));
+            return false;
+        }
+        if (uart.revents & (POLLERR | POLLHUP | POLLNVAL))
+        {
+            common::Logger::Error("Motor", "uart_poll", "UART disconnected or unavailable");
+            return false;
+        }
+        if (!(uart.revents & POLLIN))
+            continue;
+
         const ssize_t bytesRead = ::read(_device, rawBuffer + totalBytes, sizeof(rawBuffer) - 1 - totalBytes);
 
         if (bytesRead > 0)
@@ -224,7 +245,6 @@ bool Motor::GetStatus(char *buffer, std::size_t bufferSize)
 
         if (bytesRead == 0)
         {
-            // Hết dữ liệu sau VTIME.
             break;
         }
 
