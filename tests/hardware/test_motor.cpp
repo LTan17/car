@@ -101,7 +101,7 @@ int main(int argc, char **argv)
                                    ? static_cast<double>(count - previousCount) * 60.0 / (countsPerWheelTurn * seconds)
                                    : 0.0;
             std::cout << "Count: " << count << " Position: " << turns * wheelCircumferenceCm
-                      << " cm RPM: " << rpm << '\n';
+                      << " cm/s: " << rpm / 60.0 << '\n';
             previousTime = now;
             previousCount = count;
             if (!WaitWhileReading(encoder, std::chrono::milliseconds(100)))
