@@ -2,7 +2,7 @@ add_executable(test_camera hardware/test_camera.cpp)
 target_link_libraries(test_camera PRIVATE hardware)
 
 add_executable(test_motor hardware/test_motor.cpp)
-target_link_libraries(test_motor PRIVATE hardware)
+target_link_libraries(test_motor PRIVATE hardware sensor)
 
 add_executable(test_servo hardware/test_servo.cpp)
 target_link_libraries(test_servo PRIVATE hardware)  

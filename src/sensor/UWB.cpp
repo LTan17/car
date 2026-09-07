@@ -72,8 +72,6 @@ bool UWB::initialize()
         return false;
     }
 
-    // Discard the shell prompt/response produced by "\r\r" so the first
-    // position request starts with an empty receive buffer.
     if (::tcflush(fd_, TCIFLUSH) != 0)
     {
         setError(errnoMessage("Cannot flush UWB receive buffer after initialization"));
