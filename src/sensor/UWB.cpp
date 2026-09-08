@@ -58,7 +58,7 @@ bool UWB::initialize()
         return false;
     }
 
-    constexpr char enterShell[] = "\r\r";
+    constexpr char enterShell[] = "\n\r\n\r";
     if (!writeAll(enterShell, sizeof(enterShell) - 1))
     {
         closeUnlocked();

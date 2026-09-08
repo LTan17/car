@@ -26,15 +26,15 @@ namespace
     constexpr float PI = 3.14159265358979323846f;
     constexpr float BNO_YAW_NOISE_STD_DEV_DEG = 0.1f;
     constexpr float BNO_YAW_RATE_NOISE_STD_DEV_DEG_S = 0.1f;
-    constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 0.7f;
-    constexpr float ENCODER_POSE_VARIANCE_X_CM2 = 0.2f;
-    constexpr float ENCODER_POSE_VARIANCE_Y_CM2 = 0.2f;
+    constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 0.39f;
+    constexpr float ENCODER_POSE_VARIANCE_X_CM2 = 0.55f;
+    constexpr float ENCODER_POSE_VARIANCE_Y_CM2 = 0.55f;
     constexpr float OPTICAL_LOW_PASS_ALPHA = 0.386f;
-    constexpr float UWB_POSITION_OFFSET_X_CM = 150.0f;
-    constexpr float UWB_POSITION_OFFSET_Y_CM = 65.0f;
-    constexpr float UWB_POSITION_OFFSET_Z_CM = -200.0f;
-    constexpr float UWB_FORWARD_FROM_REAR_AXLE_CM = 15.0f;
-    constexpr float UWB_LEFT_FROM_REAR_AXLE_CM = 2.0f;
+    constexpr float UWB_POSITION_OFFSET_X_CM = 50.0f;
+    constexpr float UWB_POSITION_OFFSET_Y_CM = 70.0f;
+    constexpr float UWB_POSITION_OFFSET_Z_CM = 0.0f;
+    constexpr float UWB_FORWARD_FROM_REAR_AXLE_CM = 13.0f;
+    constexpr float UWB_LEFT_FROM_REAR_AXLE_CM = 3.0f;
     constexpr float UWB_LOW_PASS_CUTOFF_HZ = 1.0f;
     constexpr float UWB_MILLIMETERS_TO_CENTIMETERS = 0.1f;
     constexpr int UWB_READ_INTERVAL_MS = 120;
@@ -64,15 +64,15 @@ namespace
     {
         if (qualityFactor < 10)
         {
-            return 2.0f;
-        }
-        if (qualityFactor < 30)
-        {
             return 1.2f;
+        }
+        if (qualityFactor < 40)
+        {
+            return 0.9f;
         }
         if (qualityFactor < 70)
         {
-            return 0.5f;
+            return 0.6f;
         }
         return 0.2f;
     }
@@ -547,13 +547,13 @@ namespace
                     uwbRearAxleXCm = uwbMeasurement.positionXCm - UWB_FORWARD_FROM_REAR_AXLE_CM * sinYaw - UWB_LEFT_FROM_REAR_AXLE_CM * cosYaw;
                     uwbRearAxleYCm = uwbMeasurement.positionYCm - UWB_FORWARD_FROM_REAR_AXLE_CM * cosYaw + UWB_LEFT_FROM_REAR_AXLE_CM * sinYaw;
                     haveUwbRearAxlePosition = true;
-                    if (uwbMeasurement.positionZCm > 50.0f && encoderValid && encoderVelocityCmS < 0.5f)
+                    /* if (uwbMeasurement.positionZCm > 50.0f && encoderValid && encoderVelocityCmS < 0.5f)
                     {
                         encoderPoseXCm = uwbRearAxleXCm;
                         encoderPoseYCm = uwbRearAxleYCm;
                         UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, 0.0f);
                     }
-                    else
+                    else */
                         UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, uwbMeasurement.noise);
                 }
                 if (encoderValid)
