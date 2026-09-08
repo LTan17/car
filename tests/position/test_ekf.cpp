@@ -435,7 +435,8 @@ namespace
                     // Move the global UWB origin to the configured (0, 0).
                     const float positionXCm = static_cast<float>(rawPosition.x) * UWB_MILLIMETERS_TO_CENTIMETERS - UWB_POSITION_OFFSET_X_CM;
                     const float positionYCm = static_cast<float>(rawPosition.y) * UWB_MILLIMETERS_TO_CENTIMETERS - UWB_POSITION_OFFSET_Y_CM;
-                    const float positionZCm = abs(static_cast<float>(rawPosition.z) * UWB_MILLIMETERS_TO_CENTIMETERS) - UWB_POSITION_OFFSET_Z_CM;
+                    const float positionZCm = abs(static_cast<float>(rawPosition.z)) * UWB_MILLIMETERS_TO_CENTIMETERS - UWB_POSITION_OFFSET_Z_CM;
+
                     if (std::isfinite(positionXCm) && std::isfinite(positionYCm) && std::isfinite(positionZCm))
                     {
                         ApplyUwbLowPass(positionXCm, positionYCm, positionZCm, sampleTime, &lowPass);
@@ -546,16 +547,14 @@ namespace
                     uwbRearAxleXCm = uwbMeasurement.positionXCm - UWB_FORWARD_FROM_REAR_AXLE_CM * sinYaw - UWB_LEFT_FROM_REAR_AXLE_CM * cosYaw;
                     uwbRearAxleYCm = uwbMeasurement.positionYCm - UWB_FORWARD_FROM_REAR_AXLE_CM * cosYaw + UWB_LEFT_FROM_REAR_AXLE_CM * sinYaw;
                     haveUwbRearAxlePosition = true;
-                    if (uwbMeasurement.positionZCm > 50.0f)
+                    if (uwbMeasurement.positionZCm < -50.0f && encoderValid && encoderVelocityCmS < 0.5f)
                     {
                         encoderPoseXCm = uwbRearAxleXCm;
                         encoderPoseYCm = uwbRearAxleYCm;
-                        context.filter.SetPosition(uwbRearAxleXCm, uwbRearAxleYCm);
+                        UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, 0.0f);
                     }
                     else
-                    {
                         UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, uwbMeasurement.variance);
-                    }
                 }
                 if (encoderValid)
                 {
