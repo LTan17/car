@@ -24,15 +24,15 @@ namespace
     volatile std::sig_atomic_t stopRequested = 0;
 
     constexpr float PI = 3.14159265358979323846f;
-    constexpr float BNO_YAW_NOISE_STD_DEV_DEG = 0.1f;
-    constexpr float BNO_YAW_RATE_NOISE_STD_DEV_DEG_S = 0.1f;
-    constexpr float ENCODER_VELOCITY_NOISE_STD_DEV_CM_S = 0.39f;
+    constexpr float BNO_YAW_VARIANCE_RAD2 = (0.1f * PI / 180.0f) * (0.1f * PI / 180.0f);
+    constexpr float BNO_YAW_RATE_VARIANCE_RAD2_S2 = (0.1f * PI / 180.0f) * (0.1f * PI / 180.0f);
+    constexpr float ENCODER_VELOCITY_VARIANCE_CM2_S2 = 0.15f;
     constexpr float ENCODER_POSE_VARIANCE_X_CM2 = 0.55f;
     constexpr float ENCODER_POSE_VARIANCE_Y_CM2 = 0.55f;
     constexpr float OPTICAL_LOW_PASS_ALPHA = 0.386f;
     constexpr float UWB_POSITION_OFFSET_X_CM = 50.0f;
     constexpr float UWB_POSITION_OFFSET_Y_CM = 70.0f;
-    constexpr float UWB_POSITION_OFFSET_Z_CM = 0.0f;
+    constexpr float UWB_POSITION_OFFSET_Z_CM = -170.0f;
     constexpr float UWB_FORWARD_FROM_REAR_AXLE_CM = 13.0f;
     constexpr float UWB_LEFT_FROM_REAR_AXLE_CM = 3.0f;
     constexpr float UWB_LOW_PASS_CUTOFF_HZ = 1.0f;
@@ -51,16 +51,16 @@ namespace
         const int absoluteAngleDeg = std::abs(steeringAngleDeg);
         if (absoluteAngleDeg <= 10)
         {
-            return {1.8f, 1.0f};
+            return {0.8f, 0.8f};
         }
         if (absoluteAngleDeg <= 20)
         {
-            return {0.9f, 0.9f};
+            return {0.6f, 0.6f};
         }
-        return {0.6f, 0.7f};
+        return {0.3f, 0.3f};
     }
 
-    float LookupUwbPositionNoise(int qualityFactor)
+    float LookupUwbPositionVariance(int qualityFactor)
     {
         if (qualityFactor < 10)
         {
@@ -244,12 +244,12 @@ namespace
         filter.Update((cv::Mat_<float>(2, 1) << positionXCm, positionYCm), measurementMatrix, measurementCovariance);
     }
 
-    void UpdateUwbPosition(ExtendedKalmanFilter &filter, float positionXCm, float positionYCm, float noise)
+    void UpdateUwbPosition(ExtendedKalmanFilter &filter, float positionXCm, float positionYCm, float variance)
     {
         cv::Mat measurementMatrix = cv::Mat::zeros(2, ExtendedKalmanFilter::STATE_SIZE, CV_32F);
         measurementMatrix.at<float>(0, ExtendedKalmanFilter::STATE_X) = 1.0f;
         measurementMatrix.at<float>(1, ExtendedKalmanFilter::STATE_Y) = 1.0f;
-        const cv::Mat measurementCovariance = (cv::Mat_<float>(2, 2) << noise, 0.0f, 0.0f, noise);
+        const cv::Mat measurementCovariance = (cv::Mat_<float>(2, 2) << variance, 0.0f, 0.0f, variance);
         filter.Update((cv::Mat_<float>(2, 1) << positionXCm, positionYCm), measurementMatrix, measurementCovariance);
     }
 
@@ -260,7 +260,7 @@ namespace
         float positionXCm = 0.0f;
         float positionYCm = 0.0f;
         float positionZCm = 0.0f;
-        float noise = 2.0f;
+        float variance = 2.0f;
         int qualityFactor = 0;
         std::uint64_t version = 0;
     };
@@ -443,7 +443,7 @@ namespace
                         context.shared.uwbMeasurement.positionXCm = lowPass.positionXCm;
                         context.shared.uwbMeasurement.positionYCm = lowPass.positionYCm;
                         context.shared.uwbMeasurement.positionZCm = lowPass.positionZCm;
-                        context.shared.uwbMeasurement.noise = LookupUwbPositionNoise(rawPosition.qf);
+                        context.shared.uwbMeasurement.variance = LookupUwbPositionVariance(rawPosition.qf);
                         context.shared.uwbMeasurement.qualityFactor = rawPosition.qf;
                         ++context.shared.uwbMeasurement.version;
                     }
@@ -546,14 +546,16 @@ namespace
                     uwbRearAxleXCm = uwbMeasurement.positionXCm - UWB_FORWARD_FROM_REAR_AXLE_CM * sinYaw - UWB_LEFT_FROM_REAR_AXLE_CM * cosYaw;
                     uwbRearAxleYCm = uwbMeasurement.positionYCm - UWB_FORWARD_FROM_REAR_AXLE_CM * cosYaw + UWB_LEFT_FROM_REAR_AXLE_CM * sinYaw;
                     haveUwbRearAxlePosition = true;
-                    /* if (uwbMeasurement.positionZCm > 50.0f && encoderValid && encoderVelocityCmS < 0.5f)
+                    if (uwbMeasurement.positionZCm > 50.0f)
                     {
                         encoderPoseXCm = uwbRearAxleXCm;
                         encoderPoseYCm = uwbRearAxleYCm;
-                        UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, 0.0f);
+                        context.filter.SetPosition(uwbRearAxleXCm, uwbRearAxleYCm);
                     }
-                    else */
-                        UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, uwbMeasurement.noise);
+                    else
+                    {
+                        UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, uwbMeasurement.variance);
+                    }
                 }
                 if (encoderValid)
                 {
@@ -589,7 +591,7 @@ namespace
                 {
                     std::cout << " uwb_lpf=(" << uwbMeasurement.positionXCm << ", " << uwbMeasurement.positionYCm
                               << ", " << uwbMeasurement.positionZCm
-                              << ", qf=" << uwbMeasurement.qualityFactor << ", noise=" << uwbMeasurement.noise << ")";
+                              << ", qf=" << uwbMeasurement.qualityFactor << ", variance=" << uwbMeasurement.variance << ")";
                 }
                 if (haveUwbRearAxlePosition)
                 {
@@ -724,9 +726,9 @@ int main(int argc, char **argv)
     ExtendedKalmanFilter filter = MakeFilter();
     (void)opticalSensor.readVelocity(initialYawRateDegS);
 
-    const float yawVariance = DegreeToRadian(BNO_YAW_NOISE_STD_DEV_DEG) * DegreeToRadian(BNO_YAW_NOISE_STD_DEV_DEG);
-    const float yawRateVariance = DegreeToRadian(BNO_YAW_RATE_NOISE_STD_DEV_DEG_S) * DegreeToRadian(BNO_YAW_RATE_NOISE_STD_DEV_DEG_S);
-    const float encoderVariance = ENCODER_VELOCITY_NOISE_STD_DEV_CM_S * ENCODER_VELOCITY_NOISE_STD_DEV_CM_S;
+    const float yawVariance = BNO_YAW_VARIANCE_RAD2;
+    const float yawRateVariance = BNO_YAW_RATE_VARIANCE_RAD2_S2;
+    const float encoderVariance = ENCODER_VELOCITY_VARIANCE_CM2_S2;
 
     std::cout << std::fixed << std::setprecision(3)
               << "Initial motor position: " << previousEncoderPositionCm << " cm\n"

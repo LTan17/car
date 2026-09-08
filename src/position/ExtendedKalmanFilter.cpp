@@ -41,6 +41,17 @@ void ExtendedKalmanFilter::SetProcessNoise(const cv::Mat &processNoise)
     processNoise_ = 0.5f * (processNoise + processNoise.t());
 }
 
+void ExtendedKalmanFilter::SetPosition(float xCm, float yCm)
+{
+    if (!std::isfinite(xCm) || !std::isfinite(yCm))
+    {
+        throw std::invalid_argument("position must be finite");
+    }
+
+    state_.at<float>(STATE_X) = xCm;
+    state_.at<float>(STATE_Y) = yCm;
+}
+
 void ExtendedKalmanFilter::Predict(float deltaTimeS)
 {
     if (!std::isfinite(deltaTimeS) || deltaTimeS <= 0.0f)

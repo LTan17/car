@@ -23,6 +23,7 @@ public:
 
     void Reset(const cv::Mat &state, const cv::Mat &covariance);
     void SetProcessNoise(const cv::Mat &processNoise);
+    void SetPosition(float xCm, float yCm);
 
     void Predict(float deltaTimeS);
 
