@@ -32,7 +32,7 @@ namespace
     constexpr float OPTICAL_LOW_PASS_ALPHA = 0.386f;
     constexpr float UWB_POSITION_OFFSET_X_CM = 50.0f;
     constexpr float UWB_POSITION_OFFSET_Y_CM = 70.0f;
-    constexpr float UWB_POSITION_OFFSET_Z_CM = -170.0f;
+    constexpr float UWB_POSITION_OFFSET_Z_CM = 170.0f;
     constexpr float UWB_FORWARD_FROM_REAR_AXLE_CM = 13.0f;
     constexpr float UWB_LEFT_FROM_REAR_AXLE_CM = 3.0f;
     constexpr float UWB_LOW_PASS_CUTOFF_HZ = 1.0f;
@@ -435,7 +435,7 @@ namespace
                     // Move the global UWB origin to the configured (0, 0).
                     const float positionXCm = static_cast<float>(rawPosition.x) * UWB_MILLIMETERS_TO_CENTIMETERS - UWB_POSITION_OFFSET_X_CM;
                     const float positionYCm = static_cast<float>(rawPosition.y) * UWB_MILLIMETERS_TO_CENTIMETERS - UWB_POSITION_OFFSET_Y_CM;
-                    const float positionZCm = static_cast<float>(rawPosition.z) * UWB_MILLIMETERS_TO_CENTIMETERS - UWB_POSITION_OFFSET_Z_CM;
+                    const float positionZCm = abs(static_cast<float>(rawPosition.z) * UWB_MILLIMETERS_TO_CENTIMETERS) - UWB_POSITION_OFFSET_Z_CM;
                     if (std::isfinite(positionXCm) && std::isfinite(positionYCm) && std::isfinite(positionZCm))
                     {
                         ApplyUwbLowPass(positionXCm, positionYCm, positionZCm, sampleTime, &lowPass);
