@@ -189,7 +189,6 @@ bool Motor::GetStatus(char *buffer, std::size_t bufferSize)
 {
     if (buffer == nullptr || bufferSize < 2 || _device < 0)
     {
-        std::cout << "2-1\n";
         return false;
     }
 
@@ -202,7 +201,6 @@ bool Motor::GetStatus(char *buffer, std::size_t bufferSize)
             "Motor",
             "tcflush",
             std::strerror(errno));
-        std::cout << "2-2\n";
         return false;
     }
 
@@ -257,7 +255,6 @@ bool Motor::GetStatus(char *buffer, std::size_t bufferSize)
             "Motor",
             "uart_read",
             std::strerror(errno));
-        std::cout << "2-3\n";
         return false;
     }
 
@@ -268,7 +265,6 @@ bool Motor::GetStatus(char *buffer, std::size_t bufferSize)
 
     if (statusStart == nullptr)
     {
-        std::cout << "2-4\n";
         return false;
     }
 
@@ -297,7 +293,6 @@ bool Motor::GetStatus(char *buffer, std::size_t bufferSize)
 
     if (statusLength >= bufferSize)
     {
-        std::cout << "2-5\n";
         return false;
     }
 

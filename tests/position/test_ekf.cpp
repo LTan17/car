@@ -390,8 +390,7 @@ namespace
 
                 if (readOk)
                 {
-                    const float deltaTimeS =
-                        std::chrono::duration<float>(readEndTime - previousReadTime).count();
+                    const float deltaTimeS = std::chrono::duration<float>(readEndTime - previousReadTime).count();
                     if (deltaTimeS > 0.0f)
                     {
                         const float velocityCmS = (currentPositionCm - previousPositionCm) / deltaTimeS;
