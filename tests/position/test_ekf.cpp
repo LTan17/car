@@ -551,7 +551,7 @@ namespace
                     {
                         encoderPoseXCm = uwbRearAxleXCm;
                         encoderPoseYCm = uwbRearAxleYCm;
-                        SetPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm);
+                        context.filter.SetPosition(uwbRearAxleXCm, uwbRearAxleYCm);
                     }
                     else
                         UpdateUwbPosition(context.filter, uwbRearAxleXCm, uwbRearAxleYCm, uwbMeasurement.variance);
