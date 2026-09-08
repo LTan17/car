@@ -32,7 +32,7 @@ namespace
     constexpr std::size_t MOTION_BURST_LENGTH = 12U;
     constexpr float PI = 3.14159265358979323846f;
     constexpr float DEFAULT_ANGLE = PI;
-    constexpr float OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM = 0.0f;
+    constexpr float OPTICAL_SENSOR_DISTANCE_BEHIND_CENTER_CM = 4.5f;
 
     struct RegisterValue
     {

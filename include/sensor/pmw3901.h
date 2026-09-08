@@ -66,7 +66,7 @@ public:
      */
     explicit PMW3901(const std::string &spi_device = "/dev/spidev0.0",
                      unsigned int reset_gpio = 13U,
-                     float height_cm = 2.1f,
+                     float height_cm = 2.2f,
                      uint32_t spi_speed_hz = 2000000U,
                      unsigned int init_retries = 3U,
                      unsigned int cs_gpio = 19U);
