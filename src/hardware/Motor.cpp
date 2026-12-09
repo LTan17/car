@@ -55,7 +55,7 @@ bool Motor::Init()
     return true;
 }
 
-void Motor::SendCommand(const char* cmd, bool IsReadRes)
+void Motor::SendCommand(const char *cmd, bool IsReadRes)
 {
     if (_device < 0)
     {
@@ -80,7 +80,7 @@ void Motor::SendCommand(const char* cmd, bool IsReadRes)
         common::Logger::Error("Motor", "uart_write", "short write");
         return;
     }
-    if(IsReadRes)
+    if (IsReadRes)
     {
         ReadDriverResponse();
     }
@@ -125,7 +125,9 @@ void Motor::SaveAndResetDriver()
 void Motor::SendInitCommand()
 {
     SendCommand("N1 O K1\n");
+    usleep(20000);
     SendCommand("N1 O D1\n");
+    usleep(20000);
     SendCommand("N1 $008=0\n");
     const std::string cmd = std::string("N1 $002=") + std::to_string(PulsePerRound) + "\n";
     SendCommand(cmd.c_str());
@@ -183,7 +185,7 @@ void Motor::SetSpeedPositionCms(float PositionCm, float Cms)
     SendCommand(cmd.c_str());
 }
 
-bool Motor::GetStatus(char* buffer, std::size_t bufferSize)
+bool Motor::GetStatus(char *buffer, std::size_t bufferSize)
 {
     if (buffer == nullptr || bufferSize < 2 || _device < 0)
     {
@@ -199,7 +201,6 @@ bool Motor::GetStatus(char* buffer, std::size_t bufferSize)
             "Motor",
             "tcflush",
             std::strerror(errno));
-
         return false;
     }
 
@@ -208,14 +209,31 @@ bool Motor::GetStatus(char* buffer, std::size_t bufferSize)
     char rawBuffer[512];
     std::size_t totalBytes = 0;
 
-    // Đọc toàn bộ dữ liệu trả về cho đến khi timeout.
+    constexpr int idleTimeoutMs = 20;
     while (totalBytes < sizeof(rawBuffer) - 1)
     {
-        const ssize_t bytesRead =
-            ::read(
-                _device,
-                rawBuffer + totalBytes,
-                sizeof(rawBuffer) - 1 - totalBytes);
+        pollfd uart{_device, POLLIN, 0};
+        const int ready = ::poll(&uart, 1, idleTimeoutMs);
+        if (ready == 0)
+        {
+            break;
+        }
+        if (ready < 0)
+        {
+            if (errno == EINTR)
+                continue;
+            common::Logger::Error("Motor", "uart_poll", std::strerror(errno));
+            return false;
+        }
+        if (uart.revents & (POLLERR | POLLHUP | POLLNVAL))
+        {
+            common::Logger::Error("Motor", "uart_poll", "UART disconnected or unavailable");
+            return false;
+        }
+        if (!(uart.revents & POLLIN))
+            continue;
+
+        const ssize_t bytesRead = ::read(_device, rawBuffer + totalBytes, sizeof(rawBuffer) - 1 - totalBytes);
 
         if (bytesRead > 0)
         {
@@ -225,7 +243,6 @@ bool Motor::GetStatus(char* buffer, std::size_t bufferSize)
 
         if (bytesRead == 0)
         {
-            // Hết dữ liệu sau VTIME.
             break;
         }
 
@@ -238,14 +255,13 @@ bool Motor::GetStatus(char* buffer, std::size_t bufferSize)
             "Motor",
             "uart_read",
             std::strerror(errno));
-
         return false;
     }
 
     rawBuffer[totalBytes] = '\0';
 
     // Tìm dòng status thay vì giả định nó luôn là dòng thứ hai.
-    const char* statusStart = std::strstr(rawBuffer, "N1 p");
+    const char *statusStart = std::strstr(rawBuffer, "N1 p");
 
     if (statusStart == nullptr)
     {
@@ -253,7 +269,7 @@ bool Motor::GetStatus(char* buffer, std::size_t bufferSize)
     }
 
     // Tìm cuối dòng status.
-    const char* statusEnd = std::strchr(statusStart, '\n');
+    const char *statusEnd = std::strchr(statusStart, '\n');
 
     std::size_t statusLength = 0;
 
@@ -285,11 +301,11 @@ bool Motor::GetStatus(char* buffer, std::size_t bufferSize)
     return true;
 }
 
-bool Motor::GetPositionCm(float* positionCm)
+bool Motor::GetPositionCm(float *positionCm)
 {
     if (positionCm == nullptr)
     {
-        std::cout<<"1\n";
+        std::cout << "1\n";
         return false;
     }
 
@@ -297,7 +313,7 @@ bool Motor::GetPositionCm(float* positionCm)
 
     if (!GetStatus(response, sizeof(response)))
     {
-        std::cout<<"2\n";
+        std::cout << "2\n";
         return false;
     }
 
@@ -306,7 +322,7 @@ bool Motor::GetPositionCm(float* positionCm)
 
     if (std::sscanf(response, "N%d p%f", &address, &positionRad) != 2)
     {
-        std::cout<<"3\n";
+        std::cout << "3\n";
         return false;
     }
 

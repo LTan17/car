@@ -40,7 +40,6 @@ public:
 
     struct Data
     {
-        // Euler convention from BNO055: x=heading, y=roll, z=pitch.
         Vector3 eulerDeg;
         Quaternion quaternion;
 
@@ -88,9 +87,6 @@ public:
     BNO055(const BNO055 &) = delete;
     BNO055 &operator=(const BNO055 &) = delete;
 
-    // Opens the I2C device, auto-detects 0x28/0x29, configures NDOF,
-    // applies the default axis mapping (+X forward, +Y left, +Z up),
-    // and loads calibration from file when available.
     bool initialize(
         std::chrono::milliseconds timeout = std::chrono::milliseconds(1000));
 
@@ -100,14 +96,10 @@ public:
     [[nodiscard]] std::uint8_t address() const noexcept;
     [[nodiscard]] std::string lastError() const;
 
-    // Blocking snapshot read. Safe to call from one 50 Hz worker thread.
     bool read(Data &data);
 
     bool readCalibrationStatus(CalibrationStatus &status);
 
-    // BNO055 continues automatic background calibration in NDOF mode.
-    // This saves only when all four calibration fields are 3.
-    // Repeated calls do not rewrite the file unless the profile changed.
     bool saveCalibrationIfFullyCalibrated();
 
     bool loadCalibrationFromFile();
@@ -116,8 +108,14 @@ public:
     bool readCalibrationProfile(CalibrationProfile &profile);
     bool writeCalibrationProfile(const CalibrationProfile &profile);
 
-    // axisMapConfig/axisMapSign are raw BNO055 register values.
-    // Default mounting: 0x24, 0x00.
+    bool measureYawRateDrift(
+        std::chrono::milliseconds duration = std::chrono::milliseconds(500));
+
+    bool integrateYawRate(double dtSeconds);
+    void resetRelativeYaw(double yawDeg = 0.0) noexcept;
+    [[nodiscard]] double relativeYawDeg() const noexcept;
+    [[nodiscard]] double yawRateBiasDegPerSec() const noexcept;
+
     bool setAxisRemap(
         std::uint8_t axisMapConfig,
         std::uint8_t axisMapSign);
@@ -126,7 +124,8 @@ private:
     enum class OperationMode : std::uint8_t
     {
         Config = 0x00,
-        Ndof = 0x0C
+        Ndof = 0x0C,
+        Imu = 0x08
     };
 
     static constexpr std::uint8_t kAddressA = 0x28;
@@ -171,6 +170,7 @@ private:
 
     bool readVector(std::uint8_t startReg, double scale, Vector3 &vector);
     bool readQuaternion(Quaternion &quaternion);
+    bool measureYawRateDriftUnlocked(std::chrono::milliseconds duration);
 
     static std::int16_t decodeI16(const std::uint8_t *data) noexcept;
     static void encodeI16(std::int16_t value, std::uint8_t *data) noexcept;
@@ -196,6 +196,11 @@ private:
 
     CalibrationProfile lastSavedProfile_{};
     bool haveLastSavedProfile_{false};
+
+    double yawRateBiasDegPerSec_{0.0};
+    double lastYawRateDegPerSec_{0.0};
+    double relativeYawDeg_{0.0};
+    bool yawBiasMeasured_{false};
 
     mutable std::mutex mutex_;
     std::string lastError_;

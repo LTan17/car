@@ -124,19 +124,6 @@ main/fast:
 .PHONY : main/fast
 
 #=============================================================================
-# Target rules for targets named hardware
-
-# Build rule for target.
-hardware: cmake_check_build_system
-	$(MAKE) -f CMakeFiles/Makefile2 hardware
-.PHONY : hardware
-
-# fast build rule for target.
-hardware/fast:
-	$(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/build
-.PHONY : hardware/fast
-
-#=============================================================================
 # Target rules for targets named app_core
 
 # Build rule for target.
@@ -150,6 +137,19 @@ app_core/fast:
 .PHONY : app_core/fast
 
 #=============================================================================
+# Target rules for targets named hardware
+
+# Build rule for target.
+hardware: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 hardware
+.PHONY : hardware
+
+# fast build rule for target.
+hardware/fast:
+	$(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/build
+.PHONY : hardware/fast
+
+#=============================================================================
 # Target rules for targets named common
 
 # Build rule for target.
@@ -161,19 +161,6 @@ common: cmake_check_build_system
 common/fast:
 	$(MAKE) -f src/CMakeFiles/common.dir/build.make src/CMakeFiles/common.dir/build
 .PHONY : common/fast
-
-#=============================================================================
-# Target rules for targets named sensor
-
-# Build rule for target.
-sensor: cmake_check_build_system
-	$(MAKE) -f CMakeFiles/Makefile2 sensor
-.PHONY : sensor
-
-# fast build rule for target.
-sensor/fast:
-	$(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/build
-.PHONY : sensor/fast
 
 #=============================================================================
 # Target rules for targets named perception
@@ -202,6 +189,32 @@ control/fast:
 .PHONY : control/fast
 
 #=============================================================================
+# Target rules for targets named sensor
+
+# Build rule for target.
+sensor: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 sensor
+.PHONY : sensor
+
+# fast build rule for target.
+sensor/fast:
+	$(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/build
+.PHONY : sensor/fast
+
+#=============================================================================
+# Target rules for targets named position
+
+# Build rule for target.
+position: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 position
+.PHONY : position
+
+# fast build rule for target.
+position/fast:
+	$(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/build
+.PHONY : position/fast
+
+#=============================================================================
 # Target rules for targets named test_lane_sign_infer
 
 # Build rule for target.
@@ -226,6 +239,58 @@ test_lane_infer: cmake_check_build_system
 test_lane_infer/fast:
 	$(MAKE) -f tests/CMakeFiles/test_lane_infer.dir/build.make tests/CMakeFiles/test_lane_infer.dir/build
 .PHONY : test_lane_infer/fast
+
+#=============================================================================
+# Target rules for targets named test_sign_infer
+
+# Build rule for target.
+test_sign_infer: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_sign_infer
+.PHONY : test_sign_infer
+
+# fast build rule for target.
+test_sign_infer/fast:
+	$(MAKE) -f tests/CMakeFiles/test_sign_infer.dir/build.make tests/CMakeFiles/test_sign_infer.dir/build
+.PHONY : test_sign_infer/fast
+
+#=============================================================================
+# Target rules for targets named test_oled
+
+# Build rule for target.
+test_oled: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_oled
+.PHONY : test_oled
+
+# fast build rule for target.
+test_oled/fast:
+	$(MAKE) -f tests/CMakeFiles/test_oled.dir/build.make tests/CMakeFiles/test_oled.dir/build
+.PHONY : test_oled/fast
+
+#=============================================================================
+# Target rules for targets named test_uwb
+
+# Build rule for target.
+test_uwb: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_uwb
+.PHONY : test_uwb
+
+# fast build rule for target.
+test_uwb/fast:
+	$(MAKE) -f tests/CMakeFiles/test_uwb.dir/build.make tests/CMakeFiles/test_uwb.dir/build
+.PHONY : test_uwb/fast
+
+#=============================================================================
+# Target rules for targets named test_pmw3901
+
+# Build rule for target.
+test_pmw3901: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_pmw3901
+.PHONY : test_pmw3901
+
+# fast build rule for target.
+test_pmw3901/fast:
+	$(MAKE) -f tests/CMakeFiles/test_pmw3901.dir/build.make tests/CMakeFiles/test_pmw3901.dir/build
+.PHONY : test_pmw3901/fast
 
 #=============================================================================
 # Target rules for targets named test_servo
@@ -267,6 +332,19 @@ test_position/fast:
 .PHONY : test_position/fast
 
 #=============================================================================
+# Target rules for targets named test_ekf
+
+# Build rule for target.
+test_ekf: cmake_check_build_system
+	$(MAKE) -f CMakeFiles/Makefile2 test_ekf
+.PHONY : test_ekf
+
+# fast build rule for target.
+test_ekf/fast:
+	$(MAKE) -f tests/CMakeFiles/test_ekf.dir/build.make tests/CMakeFiles/test_ekf.dir/build
+.PHONY : test_ekf/fast
+
+#=============================================================================
 # Target rules for targets named test_motor
 
 # Build rule for target.
@@ -291,32 +369,6 @@ test_bno055: cmake_check_build_system
 test_bno055/fast:
 	$(MAKE) -f tests/CMakeFiles/test_bno055.dir/build.make tests/CMakeFiles/test_bno055.dir/build
 .PHONY : test_bno055/fast
-
-#=============================================================================
-# Target rules for targets named test_sign_infer
-
-# Build rule for target.
-test_sign_infer: cmake_check_build_system
-	$(MAKE) -f CMakeFiles/Makefile2 test_sign_infer
-.PHONY : test_sign_infer
-
-# fast build rule for target.
-test_sign_infer/fast:
-	$(MAKE) -f tests/CMakeFiles/test_sign_infer.dir/build.make tests/CMakeFiles/test_sign_infer.dir/build
-.PHONY : test_sign_infer/fast
-
-#=============================================================================
-# Target rules for targets named test_oled
-
-# Build rule for target.
-test_oled: cmake_check_build_system
-	$(MAKE) -f CMakeFiles/Makefile2 test_oled
-.PHONY : test_oled
-
-# fast build rule for target.
-test_oled/fast:
-	$(MAKE) -f tests/CMakeFiles/test_oled.dir/build.make tests/CMakeFiles/test_oled.dir/build
-.PHONY : test_oled/fast
 
 main.o: main.cpp.o
 
@@ -354,21 +406,25 @@ help:
 	@echo "... rebuild_cache"
 	@echo "... main"
 	@echo "... edit_cache"
-	@echo "... hardware"
 	@echo "... app_core"
+	@echo "... hardware"
 	@echo "... common"
-	@echo "... sensor"
 	@echo "... perception"
 	@echo "... control"
+	@echo "... sensor"
+	@echo "... position"
 	@echo "... test_lane_sign_infer"
 	@echo "... test_lane_infer"
+	@echo "... test_sign_infer"
+	@echo "... test_oled"
+	@echo "... test_uwb"
+	@echo "... test_pmw3901"
 	@echo "... test_servo"
 	@echo "... test_camera"
 	@echo "... test_position"
+	@echo "... test_ekf"
 	@echo "... test_motor"
 	@echo "... test_bno055"
-	@echo "... test_sign_infer"
-	@echo "... test_oled"
 	@echo "... main.o"
 	@echo "... main.i"
 	@echo "... main.s"

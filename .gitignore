@@ -1,5 +1,6 @@
 data/
 build/
+/jetson_nano/
 *.o
 *.so
 *.a

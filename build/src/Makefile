@@ -111,21 +111,6 @@ depend:
 .PHONY : depend
 
 # Convenience name for target.
-src/CMakeFiles/hardware.dir/rule:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/hardware.dir/rule
-.PHONY : src/CMakeFiles/hardware.dir/rule
-
-# Convenience name for target.
-hardware: src/CMakeFiles/hardware.dir/rule
-
-.PHONY : hardware
-
-# fast build rule for target.
-hardware/fast:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/build
-.PHONY : hardware/fast
-
-# Convenience name for target.
 src/CMakeFiles/app_core.dir/rule:
 	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/app_core.dir/rule
 .PHONY : src/CMakeFiles/app_core.dir/rule
@@ -141,6 +126,21 @@ app_core/fast:
 .PHONY : app_core/fast
 
 # Convenience name for target.
+src/CMakeFiles/hardware.dir/rule:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/hardware.dir/rule
+.PHONY : src/CMakeFiles/hardware.dir/rule
+
+# Convenience name for target.
+hardware: src/CMakeFiles/hardware.dir/rule
+
+.PHONY : hardware
+
+# fast build rule for target.
+hardware/fast:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/hardware.dir/build.make src/CMakeFiles/hardware.dir/build
+.PHONY : hardware/fast
+
+# Convenience name for target.
 src/CMakeFiles/common.dir/rule:
 	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/common.dir/rule
 .PHONY : src/CMakeFiles/common.dir/rule
@@ -154,21 +154,6 @@ common: src/CMakeFiles/common.dir/rule
 common/fast:
 	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/common.dir/build.make src/CMakeFiles/common.dir/build
 .PHONY : common/fast
-
-# Convenience name for target.
-src/CMakeFiles/sensor.dir/rule:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/sensor.dir/rule
-.PHONY : src/CMakeFiles/sensor.dir/rule
-
-# Convenience name for target.
-sensor: src/CMakeFiles/sensor.dir/rule
-
-.PHONY : sensor
-
-# fast build rule for target.
-sensor/fast:
-	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/build
-.PHONY : sensor/fast
 
 # Convenience name for target.
 src/CMakeFiles/perception.dir/rule:
@@ -199,6 +184,36 @@ control: src/CMakeFiles/control.dir/rule
 control/fast:
 	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/control.dir/build.make src/CMakeFiles/control.dir/build
 .PHONY : control/fast
+
+# Convenience name for target.
+src/CMakeFiles/sensor.dir/rule:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/sensor.dir/rule
+.PHONY : src/CMakeFiles/sensor.dir/rule
+
+# Convenience name for target.
+sensor: src/CMakeFiles/sensor.dir/rule
+
+.PHONY : sensor
+
+# fast build rule for target.
+sensor/fast:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/build
+.PHONY : sensor/fast
+
+# Convenience name for target.
+src/CMakeFiles/position.dir/rule:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f CMakeFiles/Makefile2 src/CMakeFiles/position.dir/rule
+.PHONY : src/CMakeFiles/position.dir/rule
+
+# Convenience name for target.
+position: src/CMakeFiles/position.dir/rule
+
+.PHONY : position
+
+# fast build rule for target.
+position/fast:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/build
+.PHONY : position/fast
 
 app/App.o: app/App.cpp.o
 
@@ -551,6 +566,87 @@ perception/SignPerception.cpp.s:
 	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/perception.dir/build.make src/CMakeFiles/perception.dir/perception/SignPerception.cpp.s
 .PHONY : perception/SignPerception.cpp.s
 
+position/ExtendedKalmanFilter.o: position/ExtendedKalmanFilter.cpp.o
+
+.PHONY : position/ExtendedKalmanFilter.o
+
+# target to build an object file
+position/ExtendedKalmanFilter.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/position/ExtendedKalmanFilter.cpp.o
+.PHONY : position/ExtendedKalmanFilter.cpp.o
+
+position/ExtendedKalmanFilter.i: position/ExtendedKalmanFilter.cpp.i
+
+.PHONY : position/ExtendedKalmanFilter.i
+
+# target to preprocess a source file
+position/ExtendedKalmanFilter.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/position/ExtendedKalmanFilter.cpp.i
+.PHONY : position/ExtendedKalmanFilter.cpp.i
+
+position/ExtendedKalmanFilter.s: position/ExtendedKalmanFilter.cpp.s
+
+.PHONY : position/ExtendedKalmanFilter.s
+
+# target to generate assembly for a file
+position/ExtendedKalmanFilter.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/position/ExtendedKalmanFilter.cpp.s
+.PHONY : position/ExtendedKalmanFilter.cpp.s
+
+position/PositionKalmanFilter.o: position/PositionKalmanFilter.cpp.o
+
+.PHONY : position/PositionKalmanFilter.o
+
+# target to build an object file
+position/PositionKalmanFilter.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/position/PositionKalmanFilter.cpp.o
+.PHONY : position/PositionKalmanFilter.cpp.o
+
+position/PositionKalmanFilter.i: position/PositionKalmanFilter.cpp.i
+
+.PHONY : position/PositionKalmanFilter.i
+
+# target to preprocess a source file
+position/PositionKalmanFilter.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/position/PositionKalmanFilter.cpp.i
+.PHONY : position/PositionKalmanFilter.cpp.i
+
+position/PositionKalmanFilter.s: position/PositionKalmanFilter.cpp.s
+
+.PHONY : position/PositionKalmanFilter.s
+
+# target to generate assembly for a file
+position/PositionKalmanFilter.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/position/PositionKalmanFilter.cpp.s
+.PHONY : position/PositionKalmanFilter.cpp.s
+
+position/SlipCompensationMap.o: position/SlipCompensationMap.cpp.o
+
+.PHONY : position/SlipCompensationMap.o
+
+# target to build an object file
+position/SlipCompensationMap.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/position/SlipCompensationMap.cpp.o
+.PHONY : position/SlipCompensationMap.cpp.o
+
+position/SlipCompensationMap.i: position/SlipCompensationMap.cpp.i
+
+.PHONY : position/SlipCompensationMap.i
+
+# target to preprocess a source file
+position/SlipCompensationMap.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/position/SlipCompensationMap.cpp.i
+.PHONY : position/SlipCompensationMap.cpp.i
+
+position/SlipCompensationMap.s: position/SlipCompensationMap.cpp.s
+
+.PHONY : position/SlipCompensationMap.s
+
+# target to generate assembly for a file
+position/SlipCompensationMap.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/position.dir/build.make src/CMakeFiles/position.dir/position/SlipCompensationMap.cpp.s
+.PHONY : position/SlipCompensationMap.cpp.s
+
 sensor/BNO055.o: sensor/BNO055.cpp.o
 
 .PHONY : sensor/BNO055.o
@@ -578,6 +674,60 @@ sensor/BNO055.cpp.s:
 	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/BNO055.cpp.s
 .PHONY : sensor/BNO055.cpp.s
 
+sensor/UWB.o: sensor/UWB.cpp.o
+
+.PHONY : sensor/UWB.o
+
+# target to build an object file
+sensor/UWB.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/UWB.cpp.o
+.PHONY : sensor/UWB.cpp.o
+
+sensor/UWB.i: sensor/UWB.cpp.i
+
+.PHONY : sensor/UWB.i
+
+# target to preprocess a source file
+sensor/UWB.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/UWB.cpp.i
+.PHONY : sensor/UWB.cpp.i
+
+sensor/UWB.s: sensor/UWB.cpp.s
+
+.PHONY : sensor/UWB.s
+
+# target to generate assembly for a file
+sensor/UWB.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/UWB.cpp.s
+.PHONY : sensor/UWB.cpp.s
+
+sensor/pmw3901.o: sensor/pmw3901.cpp.o
+
+.PHONY : sensor/pmw3901.o
+
+# target to build an object file
+sensor/pmw3901.cpp.o:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/pmw3901.cpp.o
+.PHONY : sensor/pmw3901.cpp.o
+
+sensor/pmw3901.i: sensor/pmw3901.cpp.i
+
+.PHONY : sensor/pmw3901.i
+
+# target to preprocess a source file
+sensor/pmw3901.cpp.i:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/pmw3901.cpp.i
+.PHONY : sensor/pmw3901.cpp.i
+
+sensor/pmw3901.s: sensor/pmw3901.cpp.s
+
+.PHONY : sensor/pmw3901.s
+
+# target to generate assembly for a file
+sensor/pmw3901.cpp.s:
+	cd /home/car4/Desktop/CAR3/build && $(MAKE) -f src/CMakeFiles/sensor.dir/build.make src/CMakeFiles/sensor.dir/sensor/pmw3901.cpp.s
+.PHONY : sensor/pmw3901.cpp.s
+
 # Help Target
 help:
 	@echo "The following are some of the valid targets for this Makefile:"
@@ -586,12 +736,13 @@ help:
 	@echo "... depend"
 	@echo "... rebuild_cache"
 	@echo "... edit_cache"
-	@echo "... hardware"
 	@echo "... app_core"
+	@echo "... hardware"
 	@echo "... common"
-	@echo "... sensor"
 	@echo "... perception"
 	@echo "... control"
+	@echo "... sensor"
+	@echo "... position"
 	@echo "... app/App.o"
 	@echo "... app/App.i"
 	@echo "... app/App.s"
@@ -631,9 +782,24 @@ help:
 	@echo "... perception/SignPerception.o"
 	@echo "... perception/SignPerception.i"
 	@echo "... perception/SignPerception.s"
+	@echo "... position/ExtendedKalmanFilter.o"
+	@echo "... position/ExtendedKalmanFilter.i"
+	@echo "... position/ExtendedKalmanFilter.s"
+	@echo "... position/PositionKalmanFilter.o"
+	@echo "... position/PositionKalmanFilter.i"
+	@echo "... position/PositionKalmanFilter.s"
+	@echo "... position/SlipCompensationMap.o"
+	@echo "... position/SlipCompensationMap.i"
+	@echo "... position/SlipCompensationMap.s"
 	@echo "... sensor/BNO055.o"
 	@echo "... sensor/BNO055.i"
 	@echo "... sensor/BNO055.s"
+	@echo "... sensor/UWB.o"
+	@echo "... sensor/UWB.i"
+	@echo "... sensor/UWB.s"
+	@echo "... sensor/pmw3901.o"
+	@echo "... sensor/pmw3901.i"
+	@echo "... sensor/pmw3901.s"
 .PHONY : help
 
 

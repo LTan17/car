@@ -25,7 +25,7 @@ namespace
         return oss.str();
     }
 
-    bool parseInt16(std::string_view text, std::int16_t& out)
+    bool parseInt16(std::string_view text, std::int16_t &out)
     {
         if (text.empty())
         {
@@ -36,7 +36,7 @@ namespace
         const std::string buffer(text);
 
         errno = 0;
-        char* end = nullptr;
+        char *end = nullptr;
 
         const long value = std::strtol(buffer.c_str(), &end, 10);
 
@@ -51,7 +51,7 @@ namespace
 
         out = static_cast<std::int16_t>(value);
         return true;
-    }   
+    }
     std::string trim(std::string value)
     {
         const auto first = value.find_first_not_of(" \t\r\n");
@@ -123,7 +123,14 @@ bool BNO055::initialize(std::chrono::milliseconds timeout)
         return false;
     }
 
+    if (!measureYawRateDriftUnlocked(std::chrono::milliseconds(500)))
+    {
+        close();
+        return false;
+    }
+
     initialized_ = true;
+    relativeYawDeg_ = 0.0;
 
     std::ifstream check(calibrationFile_);
 
@@ -264,7 +271,7 @@ bool BNO055::configure()
         return false;
     }
 
-    if (!setMode(OperationMode::Ndof))
+    if (!setMode(OperationMode::Imu))
     {
         return false;
     }
@@ -415,8 +422,6 @@ bool BNO055::read(Data &data)
         return false;
     }
 
-    // Read each contiguous output block. This keeps the class simple and
-    // avoids crossing unrelated status registers in one transaction.
     if (!readVector(REG_EUL_DATA, 16.0, data.eulerDeg) ||
         !readQuaternion(data.quaternion) ||
         !readVector(REG_ACC_DATA, 100.0, data.accelerationMps2) ||
@@ -447,7 +452,104 @@ bool BNO055::read(Data &data)
     data.calibration.accelerometer = (calibRaw >> 2) & 0x03;
     data.calibration.magnetometer = calibRaw & 0x03;
 
+    lastYawRateDegPerSec_ = data.gyroscopeDegPerSec.z;
     return true;
+}
+
+bool BNO055::measureYawRateDrift(std::chrono::milliseconds duration)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    clearError();
+
+    return measureYawRateDriftUnlocked(duration);
+}
+
+bool BNO055::measureYawRateDriftUnlocked(std::chrono::milliseconds duration)
+{
+    if (duration.count() <= 0)
+    {
+        setError("BNO055 yaw drift measurement duration must be positive");
+        return false;
+    }
+
+    if (fd_ < 0 || address_ == 0)
+    {
+        setError("BNO055 I2C connection is not ready");
+        return false;
+    }
+
+    std::uint64_t sampleCount = 0;
+    double accumulatedYawRate = 0.0;
+    const auto deadline = std::chrono::steady_clock::now() + duration;
+
+    while (std::chrono::steady_clock::now() < deadline)
+    {
+        BNO055::Vector3 gyro;
+        if (!readVector(REG_GYR_DATA, 16.0, gyro))
+        {
+            return false;
+        }
+
+        accumulatedYawRate += gyro.z;
+        ++sampleCount;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+
+    if (sampleCount == 0)
+    {
+        setError("BNO055 yaw drift measurement collected no samples");
+        return false;
+    }
+
+    yawRateBiasDegPerSec_ = accumulatedYawRate / static_cast<double>(sampleCount);
+    yawBiasMeasured_ = true;
+    return true;
+}
+
+bool BNO055::integrateYawRate(double dtSeconds)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    clearError();
+
+    if (!initialized_)
+    {
+        setError("BNO055 is not initialized");
+        return false;
+    }
+
+    if (!yawBiasMeasured_)
+    {
+        setError("BNO055 yaw bias has not been measured");
+        return false;
+    }
+
+    if (dtSeconds <= 0.0)
+    {
+        setError("BNO055 integration interval must be positive");
+        return false;
+    }
+
+    const double correctedYawRate = lastYawRateDegPerSec_ - yawRateBiasDegPerSec_;
+    relativeYawDeg_ += correctedYawRate * dtSeconds;
+    return true;
+}
+
+void BNO055::resetRelativeYaw(double yawDeg) noexcept
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    relativeYawDeg_ = yawDeg;
+}
+
+double BNO055::relativeYawDeg() const noexcept
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    return relativeYawDeg_;
+}
+
+double BNO055::yawRateBiasDegPerSec() const noexcept
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    return yawRateBiasDegPerSec_;
 }
 
 bool BNO055::readVector(
